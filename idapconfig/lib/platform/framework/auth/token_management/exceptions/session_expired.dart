@@ -1,0 +1,3 @@
+class SessionExpired implements Exception {
+
+}

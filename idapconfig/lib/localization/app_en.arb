@@ -1,0 +1,15 @@
+{
+  "appTitle" : "Config App",
+  "login_failed" : "Sign In Failed",
+  "login" : "Sign In",
+  "username": "Username",
+  "password": "Password",
+  "login_sso": "Continue with SSO",
+  "logout" : "Logout",
+  "session_expired" : "Session Expired",
+  "logout_successful" : "Logout Successful",
+  "select_plant": "Select Plant",
+  "search_plant": "Search Plant",
+  "refresh_list_hint": "{device_count} Device(s) Found, Pull To Refresh List",
+  "search_devices": "Search Devices"
+}
