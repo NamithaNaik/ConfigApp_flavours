@@ -1,7 +1,7 @@
 name: idap_configuration_app
 description: "IDAP onfiguration App"
 publish_to: 'none'
-version: 0.1.0
+version: '1.0.0+1.0.0'
 
 environment:
   sdk: '>=3.4.4 <4.0.0'
@@ -33,6 +33,7 @@ dependencies:
   provider: ^6.1.2
   mobile_scanner: ^5.2.2
   wakelock_plus: ^1.2.8
+  geolocator: ^10.1.0
  
 dev_dependencies:
   flutter_test:

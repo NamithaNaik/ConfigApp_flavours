@@ -131,7 +131,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
 
     //Avoids screen from locking
     _getFeatures();
-    _deviceCommunicator = DeviceCommunicator(widget.device);
+    _deviceCommunicator = DeviceCommunicator(widget.device,widget.deviceIdentifier);
 
     ideVersionSubscription = _deviceCommunicator.ideVersionController.stream.listen((data) {
       if (data.split(".").length == 3) {
@@ -493,7 +493,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
     await _deviceCommunicator.connect();
     setState(() {
       _isConnected = true;
-      bleDeviceMacAddress = _deviceCommunicator.connectedDevice?.remoteId.str ?? '-';
+      bleDeviceMacAddress = widget.deviceIdentifier;
     });
   }
 

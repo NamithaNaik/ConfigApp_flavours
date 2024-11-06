@@ -77,7 +77,8 @@ class DeviceCommunicator {
   DateTime _lastReceivedDataOn = DateTime.now();
   final int _dataTimeOutInMinutes = 2;
 
-  DeviceCommunicator(BluetoothDevice device) {
+  DeviceCommunicator(BluetoothDevice device,String deviceId) {
+    _deviceId = deviceId;
     connectedDevice = device;
     ideVersionController = StreamController<String>.broadcast();
     wifiStatusController = StreamController<String>.broadcast();
@@ -544,14 +545,21 @@ class DeviceCommunicator {
           .add(processedValue.substring(processedValue.indexOf(WIFI_MAC_ADDRESS_PREFIX) + WIFI_MAC_ADDRESS_PREFIX.length, processedValue.length));
     } else if (processedValue.contains(RSSI_PREFIX)) {
       rssiController.add(processedValue.substring(processedValue.indexOf(RSSI_PREFIX) + RSSI_PREFIX.length, processedValue.length));
-    } else if (processedValue.startsWith(connectedDevice!.remoteId.str)) {
-      dev.log('Processingf value length ${processedValue.substring(processedValue.lastIndexOf(connectedDevice!.remoteId.str)).split(",").length}');
-      int arrayLength = processedValue.substring(processedValue.lastIndexOf(connectedDevice!.remoteId.str)).split(",").length;
+    } else if (processedValue.startsWith(_deviceId)) {
+      dev.log('Processingf value length ${processedValue.substring(processedValue.lastIndexOf(_deviceId)).split(",").length}');
+      int arrayLength = processedValue.substring(processedValue.lastIndexOf(_deviceId)).split(",").length;
 
       if (arrayLength >= 16) {
         _lastReceivedDataOn = DateTime.now();
         deviceDataController.add(processedValue);
       }
+    }else if(processedValue.length > 15 ){
+        String maskedMacId = "XX:XX${processedValue.substring(5,17)}";
+
+        if(maskedMacId.toLowerCase() == _deviceId.toLowerCase()){
+          deviceDataController.add(processedValue.substring(0,17));
+        }
+
     }
   }
 

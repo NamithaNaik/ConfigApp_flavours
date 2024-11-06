@@ -51,9 +51,11 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
   Map<int?, List<MonitoringLocation?>> machineToEmptyLocationsMap = {};
   List<Machine?> machinesWithEmptyLocations = [];
   Metadata? metadata;
-
+  
+  
   @override
   void initState() {
+   
     super.initState();
     _checkBluetoothState();
     WidgetsBinding.instance.addObserver(this);
@@ -116,7 +118,7 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
             content: Text('Please enable Bluetooth to continue using this app.'),
             actions: <Widget>[
               TextButton(
-                child: Text('Enable'),
+                child: _platform.isAndroid? const Text('Enable') : const Text('Ok'),
                 onPressed: () {
                   Navigator.of(context, rootNavigator: true).pop();
                   FlutterBluePlus.turnOn();
@@ -141,15 +143,31 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
       _filteredResults = _scanResults.where((result) {
         BluetoothDevice device = result.device;
         String deviceName = device.platformName.isNotEmpty ? device.platformName : "Unnamed";
-        String deviceId = _getDeviceIdentifier(device.remoteId.str);
-        return deviceName.toLowerCase().contains(query) ||
+        String deviceId = _getDeviceIdentifier(device.remoteId.str,deviceName);
+
+        if (_platform.isIOS) {
+          return deviceName.length == 8 &&( deviceName.toLowerCase().contains(query) ||
+            deviceId.toLowerCase().contains(query) ||
+            (locationsWithDeviceMap.containsKey(deviceId) && 
+              (locationsWithDeviceMap[deviceId]!.machineName!.toLowerCase().contains(query) || 
+              (locationsWithDeviceMap[deviceId]!.label!.toLowerCase().contains(query)))));
+        }else{
+          return deviceName.toLowerCase().contains(query) ||
             deviceId.toLowerCase().contains(query) ||
             (locationsWithDeviceMap.containsKey(deviceId) && 
               (locationsWithDeviceMap[deviceId]!.machineName!.toLowerCase().contains(query) || 
               (locationsWithDeviceMap[deviceId]!.label!.toLowerCase().contains(query))));
+        }
+        
       }).toList();
 
-      _filteredResults.sort(_sortDevices);
+      if(_platform.isIOS){
+        _filteredResults.sort(_sortDevicesIOS);
+      }else{
+        _filteredResults.sort(_sortDevices);
+      }
+
+      
     });
   }
 
@@ -162,9 +180,9 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
     }
   }
 
-  String _getDeviceIdentifier(String id) {
+  String _getDeviceIdentifier(String id,String deviceName) {
     if (_platform.isIOS) {
-      return id; // Use the unique identifier provided by iOS
+      return _formatMacAddress(deviceName); // Use the unique identifier provided by iOS
     } else if (_platform.isAndroid) {
       return _formatMacAddress(id); // Format MAC address for Android
     } else {
@@ -173,13 +191,15 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
   }
 
   String _formatMacAddress(String id) {
-// Ensure the ID is 12 characters long
-    if (id.length == 12) {
-// Format the ID to MAC address format
-      return id.replaceAllMapped(RegExp(r".{2}"), (match) => "${match.group(0)}:").substring(0, 17);
-    }
-    return id; // Return the original ID if it's not 12 characters long
-  }
+  // Remove any non-alphanumeric characters
+  id = id.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
+
+  // Pad the string with 'X' to ensure the length is 12 characters
+  id = id.padLeft(12, 'X');
+
+  // Format the string to insert colons after every two characters
+  return id.replaceAllMapped(RegExp(r'.{2}'), (match) => "${match.group(0)}:").substring(0, 17);
+}
 
   Future _fetchPlantData(int plantId) async {
     setState(() {
@@ -431,8 +451,13 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
         ScanResult result = _filteredResults[index];
         BluetoothDevice device = result.device;
         String deviceName = device.platformName.isNotEmpty ? device.platformName : 'Unnamed Device';
-        String deviceIdentifier = _getDeviceIdentifier(device.remoteId.str);
-        Color borderColor = _determineBorderColor(deviceIdentifier);
+        String deviceIdentifier = _getDeviceIdentifier(device.remoteId.str,deviceName);
+
+        if(_platform.isIOS){
+          deviceIdentifier = _determineMacAddressForIOS(deviceIdentifier);
+        }
+
+        Color borderColor =  _platform.isAndroid? _determineBorderColor(deviceIdentifier) : _determineBorderColorIOS(deviceIdentifier);
         return Padding(
           padding: const EdgeInsets.only(left: 6.0, right: 6.0),
           child: Container(
@@ -462,22 +487,29 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
   }
 
   Future _handleDeviceTap(BluetoothDevice device) async {
-    String deviceIdentifier = _getDeviceIdentifier(device.remoteId.str);
+    String deviceName = device.platformName.isNotEmpty ? device.platformName : "Unnamed";
+    String deviceId = _getDeviceIdentifier(device.remoteId.str,deviceName);
+
+    if(_platform.isIOS){
+      deviceId = _determineMacAddressForIOS(deviceId);
+    }
+     
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) {
-          if (!devicesMap.containsKey(deviceIdentifier)) {
+          if (!devicesMap.containsKey(deviceId)) {
             // Device is not added to a plant
             return AddDeviceToPlantPage(
-              deviceIdentifier: deviceIdentifier,
+              device: device,
+              deviceIdentifier: deviceId,
               plant: _selectedPlant,
               plantRepository: context.read<PlantRepository>(),
             );
-          } else if (devicesMap.containsKey(deviceIdentifier) && !locationsWithDeviceMap.containsKey(deviceIdentifier)) {
+          } else if (devicesMap.containsKey(deviceId) && !locationsWithDeviceMap.containsKey(deviceId)) {
             // Device is part of the plant but not mapped to a location
             return MapDeviceToLocationPage(
-                deviceIdentifier: deviceIdentifier,
+                deviceIdentifier: deviceId,
                 plantId: _selectedPlant!.id!,
                 plantRepository: context.read<PlantRepository>(),
                 machineToEmptyLocationsMap: machineToEmptyLocationsMap,
@@ -486,10 +518,10 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
           } else {
             // Device is mapped to a location
             return ConfigureDevicePage(
-              deviceIdentifier: deviceIdentifier,
+              deviceIdentifier: deviceId,
               device: device,
               plantId: _selectedPlant?.id,
-              monitoringLocation: locationsWithDeviceMap[deviceIdentifier]!,
+              monitoringLocation: locationsWithDeviceMap[deviceId]!,
               monitoringLocationRepository: context.read<MonitoringLocationRepository>(),
             );
           }
@@ -526,6 +558,40 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
     } else {
       return Colors.blue; // Device is not in the device list
     }
+  }
+
+  Color _determineBorderColorIOS(String deviceIdentifier) {
+    // Extract the last 12 characters of the deviceIdentifier
+    String last12Chars = deviceIdentifier.length > 12 ? deviceIdentifier.substring(deviceIdentifier.length - 12) : deviceIdentifier;
+
+    // Check if any key in locationsWithDeviceMap ends with the last 12 characters
+    bool isMapped = locationsWithDeviceMap.keys.any((key) => key!.endsWith(last12Chars));
+
+    // Check if any key in devicesMap ends with the last 12 characters
+    bool isInDeviceList = devicesMap.keys.any((key) => key!.endsWith(last12Chars));
+
+    // Determine the border color based on the conditions
+    if (isMapped) {
+      return Colors.green; // Device is mapped to a location
+    } else if (isInDeviceList) {
+      return Colors.yellow; // Device is part of the device list but not mapped
+    } else {
+      return Colors.blue; // Device is not in the device list
+    }
+  }
+
+  String _determineMacAddressForIOS(String deviceIdentifier) {
+    // Extract the last 12 characters of the deviceIdentifier
+    String last12Chars = deviceIdentifier.length > 12 ? deviceIdentifier.substring(deviceIdentifier.length - 12) : deviceIdentifier;
+
+    // Check if any key in locationsWithDeviceMap ends with the last 12 characters
+    String? matchedKey = locationsWithDeviceMap.keys.firstWhere((key) => key!.endsWith(last12Chars), orElse: () => null);
+
+    // If no match found in locationsWithDeviceMap, check in devicesMap
+    matchedKey ??= devicesMap.keys.firstWhere((key) => key!.endsWith(last12Chars), orElse: () => null);
+
+    // Return the matched key or null if no match is found
+    return matchedKey ?? deviceIdentifier;
   }
 
   void processQrCode(dynamic value) {
@@ -565,8 +631,11 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
   }
 
   int _sortDevices(ScanResult scanResult1, ScanResult scanResult2) {
-    String deviceIdentifier1 = _getDeviceIdentifier(scanResult1.device.remoteId.str);
-    String deviceIdentifier2 = _getDeviceIdentifier(scanResult2.device.remoteId.str);
+    String deviceName1 = scanResult1.device.platformName.isNotEmpty ? scanResult1.device.platformName : "Unnamed";
+    String deviceIdentifier1 = _getDeviceIdentifier(scanResult1.device.remoteId.str,deviceName1);
+
+    String deviceName2 = scanResult2.device.platformName.isNotEmpty ? scanResult2.device.platformName : "Unnamed";
+    String deviceIdentifier2 = _getDeviceIdentifier(scanResult2.device.remoteId.str,deviceName2);
 
     if (locationsWithDeviceMap.containsKey(deviceIdentifier1) && !locationsWithDeviceMap.containsKey(deviceIdentifier2)) {
       return -1;
@@ -590,6 +659,51 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
       }
 
       if (devicesMap.containsKey(deviceIdentifier2) && devicesMap.containsKey(deviceIdentifier1)) {
+        return deviceIdentifier1.compareTo(deviceIdentifier2);
+      }
+    }
+
+    return deviceIdentifier1.compareTo(deviceIdentifier2);
+  }
+
+
+  int _sortDevicesIOS(ScanResult scanResult1, ScanResult scanResult2) {
+    String deviceName1 = scanResult1.device.platformName.isNotEmpty ? scanResult1.device.platformName : "Unnamed";
+    String deviceIdentifier1 = _getDeviceIdentifier(scanResult1.device.remoteId.str,deviceName1);
+    String device1Last12Chars = deviceIdentifier1.length > 12 ? deviceIdentifier1.substring(deviceIdentifier1.length - 12) : deviceIdentifier1;
+    bool isDevice1Mapped = locationsWithDeviceMap.keys.any((key) => key!.endsWith(device1Last12Chars));
+    bool isDevice1InDeviceList = devicesMap.keys.any((key) => key!.endsWith(device1Last12Chars));
+
+    String deviceName2 = scanResult2.device.platformName.isNotEmpty ? scanResult2.device.platformName : "Unnamed";
+    String deviceIdentifier2 = _getDeviceIdentifier(scanResult2.device.remoteId.str,deviceName2);
+    String device2Last12Chars = deviceIdentifier2.length > 12 ? deviceIdentifier2.substring(deviceIdentifier2.length - 12) : deviceIdentifier2;
+    bool isDevice2Mapped = locationsWithDeviceMap.keys.any((key) => key!.endsWith(device2Last12Chars));
+    bool isDevice2InDeviceList = devicesMap.keys.any((key) => key!.endsWith(device2Last12Chars));
+
+    
+
+    if (isDevice1Mapped && !isDevice2Mapped) {
+      return -1;
+    }
+
+    if (isDevice2Mapped && !isDevice1Mapped) {
+      return 1;
+    }
+
+    if (isDevice2Mapped && isDevice1Mapped) {
+      return deviceIdentifier1.compareTo(deviceIdentifier2);
+    }
+
+    if (!isDevice2Mapped && !isDevice1Mapped) {
+      if (isDevice1InDeviceList && !isDevice2InDeviceList) {
+        return -1;
+      }
+
+      if (isDevice2InDeviceList && !isDevice1InDeviceList) {
+        return 1;
+      }
+
+      if (isDevice2InDeviceList && isDevice1InDeviceList) {
         return deviceIdentifier1.compareTo(deviceIdentifier2);
       }
     }

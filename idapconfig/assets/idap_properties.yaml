@@ -1,7 +1,7 @@
-base_url: https://admin-backend.infinite-uptime.com
-fft_url: https://md-backend.infinite-uptime.com/iu/md/api/fft-data?monitorId=
-plant_summary_url: https://md-backend.infinite-uptime.com/summary/bymachine?plantId=
-app_version_no: "150"
+base_url: https://uat-new-api-idap.infinite-uptime.com/api/2.0/admin
+fft_url: https://uat-new-api-idap.infinite-uptime.com/api/2.0/md/iu/md/api/fft-data?monitorId=
+plant_summary_url: https://uat-new-api-idap.infinite-uptime.com/api/2.0/md/summary/bymachine?plantId=
+app_version_no: "2.0"
 
 #end points
 login_url: /login

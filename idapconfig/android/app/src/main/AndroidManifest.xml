@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+    xmlns:tools="http://schemas.android.com/tools" package="com.idragonit.bearingmonitor">
         <!-- Tell Google Play Store that your app uses Bluetooth LE
      Set android:required="true" if bluetooth is necessary -->
 <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
@@ -20,7 +20,7 @@ https://developer.android.com/about/versions/12/features/bluetooth-permissions -
 <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
 
 <application
-    android:label="idapconfig"
+    android:label="IDAP Configurator"
     android:name="${applicationName}"
     android:icon="@mipmap/ic_launcher"
     android:enableOnBackInvokedCallback="true">

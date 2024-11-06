@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:idap_configuration_app/features/configuration/screen/discover_wifi_page.dart';
 import 'package:idap_configuration_app/platform/screens/qr_code_scanner_page.dart';
+import 'package:platform/platform.dart';
 
 
 const String NETWORK_TYPE_OPEN = "OPEN";
@@ -22,6 +23,7 @@ class _ConfigureWifiPageState extends State<ConfigureWifiPage> {
   bool _passwordVisible = false;
   bool _isStaticIPChecked = false;
   String? selectedPasswordType; // Added to toggle static IP fields
+  final LocalPlatform _platform = const LocalPlatform();
 
   // Controllers for all input fields
   final TextEditingController ssidController = TextEditingController();
@@ -174,7 +176,7 @@ class _ConfigureWifiPageState extends State<ConfigureWifiPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
+                  if(_platform.isAndroid) Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(right: 4),
                       child: ElevatedButton.icon(

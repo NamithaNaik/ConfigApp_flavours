@@ -31,7 +31,15 @@ if (flutterVersionName == null) {
 }
 
 android {
-    namespace = "com.infiniteuptime.idapconfig"
+    signingConfigs {
+        release {
+            storeFile file('/Users/shivakanthrai/Work/IU/Platform/APK/infinite-uptime-keystore.jks')
+            storePassword 'Infinite@uptime'
+            keyAlias 'upload-key'
+            keyPassword 'Infinite@uptime'
+        }
+    }
+
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -41,11 +49,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.infiniteuptime.idapconfig"
+        applicationId = "com.idragonit.bearingmonitor"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = 150
-        versionName = "1.5.0"
+        versionCode = 202
+        versionName = "2.0.0"
         manifestPlaceholders += [
                 'appAuthRedirectScheme': 'idapnew'
         ]
@@ -53,7 +61,18 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.debug
+            minifyEnabled true
+            shrinkResources true
+            zipAlignEnabled true
+            debuggable false
+            signingConfig signingConfigs.release
+        }
+        debug{
+            minifyEnabled false
+            shrinkResources false
+            zipAlignEnabled false
+            debuggable true
+            signingConfig signingConfigs.release
         }
     }
 }

@@ -1,4 +1,4 @@
-package com.infiniteuptime.idapconfig
+package com.idragonit.bearingmonitor
 
 import io.flutter.embedding.android.FlutterActivity
 

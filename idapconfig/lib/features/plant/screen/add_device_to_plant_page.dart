@@ -1,17 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:idap_configuration_app/data/repository/plant_repository.dart';
 import 'package:idap_configuration_app/model/auth/user.dart';
 import 'package:idap_configuration_app/model/device.dart';
+import 'package:idap_configuration_app/platform/framework/bluetooth/device_communicator.dart';
+import 'package:platform/platform.dart';
 
 class AddDeviceToPlantPage extends StatefulWidget {
   final String deviceIdentifier;
+  final BluetoothDevice device;
   final Plant? plant;
   final PlantRepository plantRepository;
 
   const AddDeviceToPlantPage({
     super.key,
+    required this.device,
     required this.deviceIdentifier,
     required this.plant,
     required this.plantRepository,
@@ -23,16 +30,43 @@ class AddDeviceToPlantPage extends StatefulWidget {
 
 class _AddDeviceToPlantPageState extends State<AddDeviceToPlantPage> {
   List<DeviceType> _deviceTypes = [];
+  late DeviceCommunicator _deviceCommunicator;
   DeviceType? _selectedDeviceType;
   bool _isLoading = true;
   bool _isError = false;
   final TextEditingController _typeAheadController = TextEditingController();
+  final LocalPlatform _platform = const LocalPlatform();
   final TextEditingController _deviceName = TextEditingController();
   final TextEditingController _plantName = TextEditingController();
   final FocusNode _focusNode = FocusNode();
+  late StreamSubscription deviceDataSubscription;
+
+  bool fetchingMacId = false;
+
+  String? deviceId;
 
   @override
   void initState() {
+
+    deviceId = widget.deviceIdentifier;
+
+    if(_platform.isIOS){
+       _deviceCommunicator = DeviceCommunicator(widget.device, widget.deviceIdentifier);
+    
+       deviceDataSubscription = _deviceCommunicator.deviceDataController.stream.listen((data) {
+      
+
+        setState(() {
+          _deviceCommunicator.disconnect();
+          fetchingMacId =false;
+          deviceId = data;
+        });
+      });
+
+
+    }
+    
+   
     super.initState();
     _fetchDeviceTypes();
   }
@@ -52,10 +86,25 @@ class _AddDeviceToPlantPageState extends State<AddDeviceToPlantPage> {
     }
   }
 
+  bool validate() {
+    bool hasError = false;
+    
+    if(deviceId == null){
+      hasError = true;
+    }
+
+    if(_selectedDeviceType == null){
+      hasError = true;
+    }
+
+    return hasError;
+  }
+
   Future<void> _addDeviceToPlant() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     try {
       await widget.plantRepository.addDeviceToPlant(
-        deviceIdentifier: widget.deviceIdentifier,
+        deviceIdentifier: deviceId!,
         plantId: widget.plant?.id ?? 0,
         deviceTypeId: _selectedDeviceType?.id ?? 0,
       );
@@ -74,15 +123,24 @@ class _AddDeviceToPlantPageState extends State<AddDeviceToPlantPage> {
     }
   }
 
+  Future<void> _fetchMacId() async {
+    try {
+      setState(() {
+        fetchingMacId = true;
+      });
+      
+      _deviceCommunicator.connect(); // Pass true to indicate success
+    } catch (e) {
+     
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     _plantName.text = widget.plant != null ? widget.plant!.name! : "";
-    _deviceName.text = widget.deviceIdentifier;
+    _deviceName.text = deviceId!;
 
-    if (_selectedDeviceType == null) {
-      _focusNode.requestFocus();
-    }
-
+    
     return Scaffold(
       appBar: AppBar(
         title: const Text('Add Device to Plant'),
@@ -100,14 +158,42 @@ class _AddDeviceToPlantPageState extends State<AddDeviceToPlantPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const SizedBox(height: 30),
-                          TextField(
-                            focusNode: _focusNode,
-                            controller: _deviceName,
-                            readOnly: true,
-                            decoration: const InputDecoration(
-                              border: OutlineInputBorder(),
-                              labelText: 'Device Identifier',
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  autofocus: false,
+                                  controller: _deviceName,
+                                  readOnly: _platform.isAndroid? true : false,
+                                  decoration: const InputDecoration(
+                                    border: OutlineInputBorder(),
+                                    labelText: 'Device Identifier',
+                                  ),
+                                ),
+                              ),
+                              if(_platform.isIOS) Padding(
+                                padding: const EdgeInsets.all(8.0),
+                                child: !fetchingMacId ?
+                                ElevatedButton(
+                                onPressed: _fetchMacId,
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.all(15),
+                                  backgroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .primary
+                                      .withOpacity(1),
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(5), // Set the corner radius
+                                  ),
+                                ),
+                                child: const Text("Fetch MAC ID"),)
+                                : Padding(
+                                  padding: const EdgeInsets.only(left: 20.0, right: 20.0),
+                                  child: CircularProgressIndicator(),
+                                ),
+                              )
+                            ],
                           ),
                           const SizedBox(height: 30),
                           TextField(
@@ -120,6 +206,7 @@ class _AddDeviceToPlantPageState extends State<AddDeviceToPlantPage> {
                           ),
                           const SizedBox(height: 30),
                           TypeAheadField<DeviceType>(
+                            focusNode: _focusNode,
                             controller: _typeAheadController,
                             suggestionsCallback: (search) => _deviceTypes
                                 .where((deviceType) => deviceType.name!
@@ -185,5 +272,17 @@ class _AddDeviceToPlantPageState extends State<AddDeviceToPlantPage> {
       _selectedDeviceType = deviceType;
       _typeAheadController.text = deviceType.name!;
     });
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+
+    if(_platform.isIOS){
+     _deviceCommunicator.disconnect();
+     _deviceCommunicator.dispose();
+     deviceDataSubscription.cancel();
+    }
+     
   }
 }
