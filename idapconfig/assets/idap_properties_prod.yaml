@@ -1,7 +1,7 @@
 base_url: https://admin-backend.infinite-uptime.com
 fft_url: https://md-backend.infinite-uptime.com/iu/md/api/fft-data?monitorId=
 plant_summary_url: https://md-backend.infinite-uptime.com/summary/bymachine?plantId=
-app_version_no: "2.0"
+app_version_no: "2.0.2"
 
 #end points
 login_url: /login
@@ -19,8 +19,8 @@ MQTT_SECURE_FOR_IDE__VERSION_GREATER_THAN_210: '{"mqtt": {"mqttServerIP":"mqtt.i
 HTTP_SECURE_FOR_IDE__VERSION_GREATER_THAN_210: '{"httpConfig":{"host":"api-idap.infinite-uptime.com","port":443,"path":"/api/2.0/datalink/http_dump_v2","username":"","password":"","oauth":""}}'
 Cert1: '{"certUrl":{"host":"http://15.206.97.181","port":8000,"path":"/certificates?deviceIdentifier="}}'
 Cert2: '{"diagnosticUrl":{"host":"15.206.97.181","port":8000,"path":"/certificates/download-status"}}'
-MQTT_UNSECURE_FOR_IDE__VERSION_GREATER_THAN_210: '{"mqtt": {"mqttServerIP":"mqtt.infinite-uptime.com","port":1883,"username":"iuprod","password":"iuprod","tls":0}}'
-HTTP_UNSECURE_FOR_IDE__VERSION_GREATER_THAN_210: '{"httpConfig":{"host":"http://api-idap.infinite-uptime.com","port":80,"path":"/api/2.0/datalink/http_dump_v1?mac=","username":"","password":"","oauth":""}}'
-MQTT_FOR_IDE__VERSION_LESS_THAN_112: '{"mqtt": {"mqttServerIP":"mqtt.infinite-uptime.com","port":1883,"username":"iuprod","password":"iuprod","tls":0}}'
+MQTT_UNSECURE_FOR_IDE__VERSION_GREATER_THAN_210: '{"mqtt": {"mqttServerIP":"mqtt.infinite-uptime.com","port":1883,"username":"","password":"","tls":0}}'
+HTTP_UNSECURE_FOR_IDE__VERSION_GREATER_THAN_210: '{"httpConfig":{"host":"api-idap.infinite-uptime.com","port":80,"path":"/api/2.0/datalink/http_dump_v2","username":"","password":"","oauth":""}}'
+MQTT_FOR_IDE__VERSION_LESS_THAN_112: '{"mqtt": {"mqttServerIP":"mqtt.infinite-uptime.com","port":1883,"username":"","password":"iupod","tls":0}}'
 HTTP_FOR_IDE__VERSION_LESS_THAN_112: '{"httpConfig":{"host":"api-idap.infinite-uptime.com","port":80,"path":"/api/2.0/datalink/http_dump_v2","username":"","password":"","oauth":""}}'
 

@@ -4,10 +4,8 @@ import 'package:idap_configuration_app/features/configuration/screen/discover_wi
 import 'package:idap_configuration_app/platform/screens/qr_code_scanner_page.dart';
 import 'package:platform/platform.dart';
 
-
 const String NETWORK_TYPE_OPEN = "OPEN";
 const String NETWORK_TYPE_PSK = "PSK";
-
 
 class ConfigureWifiPage extends StatefulWidget {
   const ConfigureWifiPage({super.key});
@@ -34,7 +32,7 @@ class _ConfigureWifiPageState extends State<ConfigureWifiPage> {
   final TextEditingController dns1Controller = TextEditingController();
   final TextEditingController dns2Controller = TextEditingController();
   final TextEditingController _networkTypeController = TextEditingController();
-  
+
   bool _hidePasswordField = false;
 
   @override
@@ -49,13 +47,28 @@ class _ConfigureWifiPageState extends State<ConfigureWifiPage> {
   void _startQRCodeScan() async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => QRCodeScannerPage()),
+      MaterialPageRoute(
+          builder: (context) => QRCodeScannerPage(
+                valueType: QRCodeScannerPage.VALUE_TYPE_RAW,
+              )),
     );
 
     if (result != null) {
-      final data = result.split(' ');
-      String ssid = data[0];
-      String password = data[1];
+      final ssidRegex = RegExp(r'S:([^;]+);');
+      final passwordRegex = RegExp(r'P:([^;]+);');
+
+      final ssidMatch = ssidRegex.firstMatch(result);
+      final passwordMatch = passwordRegex.firstMatch(result);
+
+      String ssid = ssidMatch != null ? ssidMatch.group(1) ?? "" : "";
+      String password = passwordMatch != null ? passwordMatch.group(1) ?? "" : "";
+
+      if (ssid.isEmpty && password.isEmpty) {
+        final data = result.split(' ');
+        ssid = data[0];
+        password = data[1];
+      }
+
       setState(() {
         _ssid = ssid;
         _password = password;
@@ -86,7 +99,10 @@ class _ConfigureWifiPageState extends State<ConfigureWifiPage> {
     // Check if network type and SSID are not empty
     if (selectedPasswordType == null || ssidController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Network Type and SSID cannot be empty."),backgroundColor: Colors.red,),
+        const SnackBar(
+          content: Text("Network Type and SSID cannot be empty."),
+          backgroundColor: Colors.red,
+        ),
       );
       return false;
     }
@@ -107,7 +123,10 @@ class _ConfigureWifiPageState extends State<ConfigureWifiPage> {
           dns1Controller.text.isEmpty ||
           dns2Controller.text.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Static IP fields cannot be empty."),backgroundColor: Colors.red,),
+          const SnackBar(
+            content: Text("Static IP fields cannot be empty."),
+            backgroundColor: Colors.red,
+          ),
         );
         return false;
       }
@@ -118,8 +137,7 @@ class _ConfigureWifiPageState extends State<ConfigureWifiPage> {
   }
 
   void _saveWifiConfig() {
-
-     Map<String, String?> wifiConfig = {};
+    Map<String, String?> wifiConfig = {};
 
     if (_validateFields()) {
       String networkType = _networkTypeController.text;
@@ -131,30 +149,26 @@ class _ConfigureWifiPageState extends State<ConfigureWifiPage> {
       String dns1 = dns1Controller.text;
       String dns2 = dns2Controller.text;
 
-
-      
-      if(_isStaticIPChecked){
-
+      if (_isStaticIPChecked) {
         wifiConfig = {
-        "ssid": ssid,
-        "password": networkType == NETWORK_TYPE_OPEN ? null : password,
-        "auth_type": networkType == NETWORK_TYPE_OPEN ? "STATIC-NONE" : "STATIC-WPA-PSK",
-        "static": staticIP,
-        "gateway": gateway,
-        "subnet": subnetMask,
-        "dns1": dns1,
-        "dns2": dns2,
-      };
-
-      }else{
-          wifiConfig = {
           "ssid": ssid,
-          "password": networkType == NETWORK_TYPE_OPEN ? null : password,
+          if (networkType != NETWORK_TYPE_OPEN) "password": password,
+          "auth_type": networkType == NETWORK_TYPE_OPEN ? "STATIC-NONE" : "STATIC-WPA-PSK",
+          "static": staticIP,
+          "gateway": gateway,
+          "subnet": subnetMask,
+          "dns1": dns1,
+          "dns2": dns2,
+        };
+      } else {
+        wifiConfig = {
+          "ssid": ssid,
+          if (networkType != NETWORK_TYPE_OPEN) "password": password,
           "auth_type": networkType == NETWORK_TYPE_OPEN ? "NONE" : "WPA-PSK",
         };
       }
 
-       Navigator.pop(context, wifiConfig);
+      Navigator.pop(context, wifiConfig);
     }
   }
 
@@ -176,19 +190,20 @@ class _ConfigureWifiPageState extends State<ConfigureWifiPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  if(_platform.isAndroid) Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: ElevatedButton.icon(
-                        icon: const Icon(Icons.wifi),
-                        label: const Text(
-                          "Scan Networks",
-                          style: TextStyle(fontSize: 12),
+                  if (_platform.isAndroid)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.wifi),
+                          label: const Text(
+                            "Scan Networks",
+                            style: TextStyle(fontSize: 12),
+                          ),
+                          onPressed: _startWifiScan,
                         ),
-                        onPressed: _startWifiScan,
                       ),
                     ),
-                  ),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.only(left: 4),
@@ -224,10 +239,9 @@ class _ConfigureWifiPageState extends State<ConfigureWifiPage> {
                 },
                 onSelected: (pType) {
                   setState(() {
-
-                    if(pType == NETWORK_TYPE_OPEN){
+                    if (pType == NETWORK_TYPE_OPEN) {
                       _hidePasswordField = true;
-                    }else{
+                    } else {
                       _hidePasswordField = false;
                     }
                     _networkTypeController.text = pType;
@@ -248,24 +262,25 @@ class _ConfigureWifiPageState extends State<ConfigureWifiPage> {
               const SizedBox(height: 16),
 
               // Password
-              if(!_hidePasswordField) TextField(
-                controller: passwordController,
-                obscureText: !_passwordVisible,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.0)),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _passwordVisible ? Icons.visibility : Icons.visibility_off,
+              if (!_hidePasswordField)
+                TextField(
+                  controller: passwordController,
+                  obscureText: !_passwordVisible,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.0)),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _passwordVisible ? Icons.visibility : Icons.visibility_off,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _passwordVisible = !_passwordVisible;
+                        });
+                      },
                     ),
-                    onPressed: () {
-                      setState(() {
-                        _passwordVisible = !_passwordVisible;
-                      });
-                    },
                   ),
                 ),
-              ),
               const SizedBox(height: 16),
 
               // Static IP Checkbox

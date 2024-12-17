@@ -11,8 +11,8 @@ User _$UserFromJson(Map<String, dynamic> json) => User(
       userName: json['userName'] as String?,
       firstName: json['firstName'] as String,
       lastName: json['lastName'] as String,
-      email: json['email'] as String,
-      phoneNumber: json['phoneNumber'] as String,
+      email: json['email'] as String?,
+      phoneNumber: json['phoneNumber'] as String?,
       language: json['language'] as String,
       scopeSelector:
           ScopeSelector.fromJson(json['scopeSelector'] as Map<String, dynamic>),

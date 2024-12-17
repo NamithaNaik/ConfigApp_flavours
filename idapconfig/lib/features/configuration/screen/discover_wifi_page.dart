@@ -97,7 +97,7 @@ class _ConfigureWifiPageState extends State<DiscoverWifiPage>  {
   }
 
   void _connect() {
-    if (_selectedNetwork != null && _passwordController.text.isNotEmpty) {
+    if (_selectedNetwork != null) {
       Navigator.pop(context, {"ssid": _selectedNetwork?.ssid, "password": _passwordController.text});
     } else {
       ScaffoldMessenger.of(context).showSnackBar(

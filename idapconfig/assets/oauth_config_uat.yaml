@@ -1,0 +1,15 @@
+##SSO details
+idps:
+  okta:
+    flow: auth_code_with_pkce
+    client_id: mobile-app
+    authorizationEndpoint: https://sandbox-new-identity.infinite-uptime.com/realms/idap/protocol/openid-connect/auth
+    redirect_url: idapnew://ssologin
+    sign_out_redirect_url: idapnew://ssologin
+    tokenEndpoint: https://sandbox-new-identity.infinite-uptime.com/realms/idap/protocol/openid-connect/token
+    endSessionEndpoint: https://sandbox-new-identity.infinite-uptime.com/realms/idap/protocol/openid-connect/logout
+    introspect_url: https://sandbox-new-identity.infinite-uptime.com/realms/idap/protocol/openid-connect/userinfo
+    scopes:
+      - openid
+      - profile
+      - email

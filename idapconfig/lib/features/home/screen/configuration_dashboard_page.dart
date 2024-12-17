@@ -72,9 +72,9 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
 
     await FlutterBluePlus.startScan(timeout: const Duration(seconds: 5));
     FlutterBluePlus.scanResults.listen((results) {
+      _filterDevices();
       setState(() {
         _scanResults = results;
-        _filterDevices();
         _isLoading = false;
       });
     });
@@ -246,7 +246,7 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
         String initials =
             "${userDetail.firstName.isNotEmpty ? userDetail.firstName.substring(0, 1) : ""}${userDetail.lastName.isNotEmpty ? userDetail.lastName.substring(0, 1) : ""}";
         String name = '${userDetail.firstName} ${userDetail.lastName}';
-        String email = userDetail.email;
+        String email = userDetail.email ?? "";
         return Scaffold(
           backgroundColor: Colors.white,
           drawer: ProfileDrawer(
@@ -604,6 +604,9 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
       }
     }
   }
+
+  
+
 
   String formatLastSixChars(String input) {
     String lastSix = input.substring(input.length - 6);

@@ -123,7 +123,7 @@ class _HomePageState extends State<HomePage> {
         String initials =
             "${userDetail.firstName.isNotEmpty ? userDetail.firstName.substring(0, 1) : ""}${userDetail.lastName.isNotEmpty ? userDetail.lastName.substring(0, 1) : ""}";
         String name = '${userDetail.firstName} ${userDetail.lastName}';
-        String email = userDetail.email;
+        String email = userDetail.email ?? "";
 
         return Scaffold(
           drawer: ProfileDrawer(

@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+
+
+ 
+ 
 class QRCodeScannerPage extends StatefulWidget {
-  const QRCodeScannerPage({super.key});
+  static const String VALUE_TYPE_DISPLAY = "display";
+  static const String VALUE_TYPE_RAW = "raw";
+
+  String? valueType;
+
+  QRCodeScannerPage({super.key,this.valueType});
 
   @override
   _QrCodeScannerPageState createState() => _QrCodeScannerPageState();
@@ -50,7 +59,12 @@ class _QrCodeScannerPageState extends State<QRCodeScannerPage> {
           if (barcode.raw != null) {
 
             if(barcode.barcodes.isNotEmpty){
-                code = barcode.barcodes[0].displayValue;
+                if(widget.valueType == QRCodeScannerPage.VALUE_TYPE_RAW){
+                  code = barcode.barcodes[0].rawValue;
+                }else{
+                  code = barcode.barcodes[0].displayValue;
+                }
+                
             }else{
               code = "";
             }
