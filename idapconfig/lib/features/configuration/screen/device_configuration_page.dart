@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:idap_configuration_app/platform/framework/bluetooth/device_communicator.dart';
 
 class DeviceConfigurationPage extends StatefulWidget {
@@ -146,6 +147,11 @@ class _DeviceConfigurationPageState extends State<DeviceConfigurationPage> {
                                 // Offset Value Text Field for Noise
                                 TextField(
                                   controller: _noiseOffsetController,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly, // Allow only digits
+                                    LengthLimitingTextInputFormatter(2),    // Allow up to 2 digits
+                                  ],
                                   decoration: const InputDecoration(
                                     border: OutlineInputBorder(),
                                     labelText: 'Noise Offset Value',
@@ -230,6 +236,11 @@ class _DeviceConfigurationPageState extends State<DeviceConfigurationPage> {
                                 // Offset Value Text Field for Temperature
                                 TextField(
                                   controller: _temperatureOffsetController,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly, // Allow only digits
+                                    LengthLimitingTextInputFormatter(2),    // Allow up to 2 digits
+                                  ],
                                   decoration: const InputDecoration(
                                     border: OutlineInputBorder(),
                                     labelText: 'Temperature Offset Value',

@@ -657,7 +657,7 @@ class DeviceCommunicator {
 
     await Future.delayed(const Duration(seconds: 2));
 
-    await sendGetErrorCommand();
+    //await sendGetErrorCommand();
   }
 
   final List<StreamSubscription> _subscriptions = [];

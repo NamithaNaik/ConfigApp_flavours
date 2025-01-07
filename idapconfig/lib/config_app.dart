@@ -108,18 +108,8 @@ class AppState extends State<IDAPConfigApp> {
                   GlobalCupertinoLocalizations.delegate,
                 ],
                 supportedLocales: const [
-                  Locale('en', ''), //English
-                  Locale('es', ''), //Spanish
-                  Locale('ar', ''), // Arabic
-                  Locale('fr', ''), // French
-                  Locale('de', ''), // German
-                  Locale('id', ''), // Indonesian
-                  Locale('ja', ''), // Japanese
-                  Locale('ko', ''), // Korean
-                  Locale('pt', ''), // Portuguese
-                  Locale('tr', ''), // Turkish
-                  Locale('vi', ''), // Vietnamese
-                  Locale('th', ''), // Thai
+                  Locale('en', '') //English
+
                 ],
 
                 // Use AppLocalizations to configure the correct application title
