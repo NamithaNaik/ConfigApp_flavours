@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:idap_configuration_app/data/repository/plant_repository.dart';
+import 'package:idap_configuration_app/features/monitoring_location_gallery/monitoring_location_image_gallery_page.dart';
 import 'package:idap_configuration_app/model/monitor/monitoring_location.dart';
 import 'package:idap_configuration_app/model/metadata/metadata.dart'
     as metadata;
@@ -144,45 +145,76 @@ class _MapDeviceToLocationPageState extends State<MapDeviceToLocationPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          TypeAheadField<Machine?>(
-                            controller: _machineTextController,
-                            suggestionsCallback: (search) =>
-                                searchMachines(search),
-                            builder: (context, controller, focusNode) {
-                              return TextField(
-                                controller: controller,
-                                focusNode: focusNode,
-                                autofocus: false,
-                                decoration: InputDecoration(
-                                  border: const OutlineInputBorder(),
-                                  labelText: 'Asset',
-                                  suffixIcon: IconButton(
-                                    icon: const Icon(Icons.clear),
-                                    onPressed: ()  {
-                                        _selectedLocation = null; // Reset location
-                                        _selectedMachine = null;
-                                        _monitoringLocationTextController.text = "";
-                                        _machineTextController.text = "";
-                                        focusNode.requestFocus();
-                                    },
-                                  ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TypeAheadField<Machine?>(
+                                  controller: _machineTextController,
+                                  suggestionsCallback: (search) =>
+                                      searchMachines(search),
+                                  builder: (context, controller, focusNode) {
+                                    return TextField(
+                                      controller: controller,
+                                      focusNode: focusNode,
+                                      autofocus: false,
+                                      decoration: InputDecoration(
+                                        border: const OutlineInputBorder(),
+                                        labelText: 'Asset',
+                                        suffixIcon: IconButton(
+                                          icon: const Icon(Icons.clear),
+                                          onPressed: ()  {
+                                              _selectedLocation = null; // Reset location
+                                              _selectedMachine = null;
+                                              _monitoringLocationTextController.text = "";
+                                              _machineTextController.text = "";
+                                              focusNode.requestFocus();
+                                          },
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  itemBuilder: (context, machine) {
+                                    return ListTile(
+                                      title: Text(machine!.label!),
+                                    );
+                                  },
+                                  onSelected: (machine) {
+                                    setState(() {
+                                      _selectedMachine = machine;
+                                      _machineTextController.text = machine!.label!;
+                                      _selectedLocation = null; // Reset location
+                                      _monitoringLocationTextController.text = "";
+                                    });
+                                  },
                                 ),
-                              );
-                            },
-                            itemBuilder: (context, machine) {
-                              return ListTile(
-                                title: Text(machine!.label!),
-                              );
-                            },
-                            onSelected: (machine) {
-                              setState(() {
-                                _selectedMachine = machine;
-                                _machineTextController.text = machine!.label!;
-                                _selectedLocation = null; // Reset location
-                                _monitoringLocationTextController.text = "";
-                              });
-                            },
+                              ),
+                              const SizedBox(width: 8.0),
+                              IconButton(
+                                icon: const Icon(Icons.photo_library),
+                                tooltip: 'Open Asset Gallery',
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          MonitorngLocationImageGalleryPage(),
+                                    ),
+                                  ).then((selectedMachine) {
+                                    // Update the selected machine when returning from the gallery
+                                    if (selectedMachine != null &&
+                                        selectedMachine is Machine) {
+                                      setState(() {
+                                        _selectedMachine = selectedMachine;
+                                        _machineTextController.text =
+                                            selectedMachine.label!;
+                                      });
+                                    }
+                                  });
+                                },
+                              ),
+                            ],
                           ),
+                          
                           const SizedBox(height: 30),
                           TypeAheadField<MonitoringLocation?>(
                             controller: _monitoringLocationTextController,

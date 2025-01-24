@@ -93,16 +93,15 @@ class AuthenticationRepository {
     );
 
     try {
-      final AuthorizationTokenResponse? result =  await appAuth.authorizeAndExchangeCode(
+      final AuthorizationTokenResponse result =  await appAuth.authorizeAndExchangeCode(
                                                     AuthorizationTokenRequest(
                                                       config.clientId,
                                                       config.redirectUrl,
                                                       serviceConfiguration: serviceConfiguration,
                                                       scopes: config.scopes,
-                                                      preferEphemeralSession: false,
                                                     ),
                                                   );
-      await LocalStore.setAccessToken(result!.accessToken!);
+      await LocalStore.setAccessToken(result.accessToken!);
       await LocalStore.setTokenType(result.tokenType!);
       await LocalStore.setRefreshToken(result.refreshToken);
       await LocalStore.setIdToken(result.idToken!);
