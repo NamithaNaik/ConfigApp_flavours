@@ -31,6 +31,7 @@ if (flutterVersionName == null) {
 }
 
 android {
+    namespace 'com.idragonit.bearingmonitor'
     signingConfigs {
         release {
             storeFile file('/Users/shivakanthrai/Work/IU/Platform/APK/infinite-uptime-keystore.jks')

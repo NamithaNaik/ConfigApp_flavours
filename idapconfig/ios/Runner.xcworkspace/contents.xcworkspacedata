@@ -2,7 +2,7 @@
 <Workspace
    version = "1.0">
    <FileRef
-      location = "group:/Users/shivakanthrai/Work/IU/idap-configuration-app/idapconfig/ios/Runner.xcodeproj">
+      location = "group:/Users/shivakanthrai/Work/IU/config-mobile-app-flutter/idapconfig/ios/Runner.xcodeproj">
    </FileRef>
    <FileRef
       location = "group:Pods/Pods.xcodeproj">

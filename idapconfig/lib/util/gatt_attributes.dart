@@ -38,7 +38,6 @@ class GattAttributes {
   static const String UUID_HM10_UART_TX1 = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
   static const String RECORD_START_CMD = "3000000000000000000";
   static const String RECORD_STOP_CMD = "4000000000000000000";
-  static const String GET_ERROR_CMD = "5000000000000000000";
   static const String MONITORING_FEATURES_CMD = "6000000:";
   static const String GROUP_FEATURE_CMD = "GROUP-";
   static final Map<String, String> attributes = {};

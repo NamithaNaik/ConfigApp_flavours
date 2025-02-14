@@ -1,7 +1,7 @@
 name: idap_configuration_app
 description: "IDAP onfiguration App"
 publish_to: 'none'
-version: '1.0.2+1.0.2'
+version: '1.0.5+2'
 
 environment:
   sdk: '>=3.4.4 <4.0.0'

@@ -35,8 +35,7 @@ class DeviceCommunicator {
   static const String WIFI_PW_CMD = "WIFI-PW-%s-WP-IFIW";
   static const String RECORD_START_CMD = "3000000000000000000";
   static const String RECORD_STOP_CMD = "4000000000000000000";
-  static const String GET_ERROR_CMD = "5000000000000000000";
-
+  
   static const String IDE_VERSION_PREFIX = "IDE-VERSION-";
   static const String WIFI_MAC_ADDRESS_PREFIX = "WIFI-MAC-";
   static const String WIFI_STATUS_PREFIX = "WIFI-";
@@ -418,16 +417,7 @@ class DeviceCommunicator {
     }
   }
 
-  Future<bool> sendGetErrorCommand() async {
-    try {
-      String getErrorCommand = GET_ERROR_CMD;
-      await sendCommand(getErrorCommand);
-      return Future.value(true);
-    } catch (e) {
-      sendNormalErrorMessage('App Exception sendGetErrorCommand : ${e.toString()}');
-      return Future.value(false);
-    }
-  }
+  
 
   Future<bool> sendNoiseOffsetCommand(String offset) async {
     try {
