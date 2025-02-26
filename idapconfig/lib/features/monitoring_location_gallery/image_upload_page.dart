@@ -3,18 +3,22 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:idap_configuration_app/data/repository/image_repository.dart';
+import 'package:idap_configuration_app/model/monitor/monitoring_location.dart';
+import 'package:idap_configuration_app/util/idap_util.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 
 class ImageUploadPage extends StatefulWidget {
   final ImageRepository imageRepository;
-  final int monitoringLocationId;
+  final int currentCount;
+  final MonitoringLocation monitoringLocation;
 
   const ImageUploadPage({
     super.key,
+    required this.currentCount,
     required this.imageRepository,
-    required this.monitoringLocationId,
+    required this.monitoringLocation,
   });
   
   @override
@@ -26,18 +30,31 @@ class _ImagePickerPageState extends State<ImageUploadPage> {
   final ImagePicker _picker = ImagePicker();
   final TextEditingController _imageNameController = TextEditingController();
   final TextEditingController _noteController = TextEditingController();
+  final int maxNoteCharCount = 100;
+  final int maxNameCharCount = 50;
+
   int _noteCharCount = 0;
+  int _nameCharCount = 0;
   String? _originalFileName;
   bool _isCompressing = false;
-  
   bool _isUploading = false;
+  int count = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    count = widget.currentCount;
+
+  }
 
   Future<void> _pickImage(ImageSource source) async {
     final pickedFile = await _picker.pickImage(source: source);
     if (pickedFile != null) {
       File originalFile = File(pickedFile.path);
-      _originalFileName = path.basenameWithoutExtension(originalFile.path);
 
+      _originalFileName = IdapUtil.formatMonitoringLocationLabel(widget.monitoringLocation.label!, count,maxNameCharCount);
+      
+      
       setState(() {
         _isCompressing = true;
         _selectedImage = null; // Hide previous image while compressing
@@ -48,39 +65,16 @@ class _ImagePickerPageState extends State<ImageUploadPage> {
       setState(() {
         _selectedImage = compressedFile;
         _imageNameController.text = _originalFileName ?? "";
+        _nameCharCount = _imageNameController.text.length;
         _isCompressing = false;
       });
     }
   }
 
   Future<File?> _compressImage(File file) async {
-    final tempDir = await getTemporaryDirectory();
-    final targetPath = path.join(tempDir.path, "compressed_${path.basename(file.path)}");
-    int quality = 90;
-    int step = 1;
-
-    File? compressedFile = file;
-
-    while (compressedFile != null && await compressedFile.length() > 100 * 1024) {
-      final XFile? compressedXFile = await FlutterImageCompress.compressAndGetFile(
-        file.absolute.path,
-        targetPath,
-        quality: quality,
-        minWidth: 800,
-        minHeight: 800,
-      );
-
-      compressedFile = compressedXFile != null ? File(compressedXFile.path) : null;
-
-      quality -= step;
-      if (quality <= 10) {
-        break;
-      }
-    }
-
-    return compressedFile;
+    return IdapUtil.compressFile(file, 100 * 1024);
   }
-
+ 
   void _uploadImage() async{
 
     setState(() {
@@ -88,7 +82,8 @@ class _ImagePickerPageState extends State<ImageUploadPage> {
     });
 
     try{
-        await widget.imageRepository.uploadMeasurementLocationImage(widget.monitoringLocationId, _selectedImage!.path, _imageNameController.text, _noteController.text);
+        await widget.imageRepository.uploadMeasurementLocationImage(widget.monitoringLocation.id!, _selectedImage!.path, _imageNameController.text, _noteController.text);
+        count++;
         _showSuccessDialog();
     }catch(e){
         ScaffoldMessenger.of(context).showSnackBar(
@@ -295,11 +290,18 @@ class _ImagePickerPageState extends State<ImageUploadPage> {
                     child: TextField(
                       controller: _imageNameController,
                       readOnly: _isUploading,
+                      maxLength: maxNameCharCount,
                       canRequestFocus: !_isUploading,
-                      decoration: InputDecoration(
-                        labelText: "Image Name",
-                        border: OutlineInputBorder(),
-                      ),
+                      onChanged: (text) {
+                      setState(() {
+                        _nameCharCount = text.length;
+                      });
+                    },
+                    decoration: InputDecoration(
+                      labelText: "Descriptive Name",
+                      border: OutlineInputBorder(),
+                      helperText: "Max $maxNameCharCount characters ($_nameCharCount/$maxNameCharCount)"
+                    ),
                     ),
                   ),
 
@@ -312,7 +314,7 @@ class _ImagePickerPageState extends State<ImageUploadPage> {
                       controller: _noteController,
                       readOnly: _isUploading,
                       canRequestFocus: !_isUploading,
-                      maxLength: 100,
+                      maxLength: maxNoteCharCount,
                       maxLines: 3,
                       onChanged: (text) {
                         setState(() {
@@ -322,7 +324,7 @@ class _ImagePickerPageState extends State<ImageUploadPage> {
                       decoration: InputDecoration(
                         labelText: "Note",
                         border: OutlineInputBorder(),
-                        helperText: "Max 100 characters ($_noteCharCount/100)",
+                        helperText: "Max $maxNoteCharCount characters ($_noteCharCount/$maxNoteCharCount)",
                       ),
                     ),
                   ),

@@ -1,9 +1,7 @@
 import 'dart:async';
-import 'dart:developer';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -18,6 +16,7 @@ import 'package:idap_configuration_app/features/configuration/screen/modbus_conf
 import 'package:idap_configuration_app/features/configuration/screen/update_server_config_page.dart';
 import 'package:idap_configuration_app/features/configuration/widgets/feature_status_tile.dart';
 import 'package:idap_configuration_app/features/info/screen/device_info_page.dart';
+import 'package:idap_configuration_app/features/monitoring_location_gallery/monitoring_location_image_gallery_page.dart';
 import 'package:idap_configuration_app/model/auth/idap_properties.dart';
 import 'package:idap_configuration_app/model/fft/fft_data.dart';
 import 'package:idap_configuration_app/model/ide_feature.dart';
@@ -26,7 +25,6 @@ import 'package:idap_configuration_app/model/monitorlocationfeature/monitor_loca
 import 'package:idap_configuration_app/platform/framework/auth/token_management/local_store.dart';
 import 'package:idap_configuration_app/platform/framework/bluetooth/device_communicator.dart';
 import 'package:intl/intl.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 const STATUS_CONNECTED = "Connected";
 const STATUS_DISCONNECTED = "Disconnected";
@@ -65,9 +63,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
 
   List<MonitorLocationFeature> _basicFeatures = [];
   final List<MonitorLocationFeature> _spectralFeatures = [];
-  final List<String> _basicFeatureCodes = [];
   Map<int, List<double>> _parameters = {};
-  final Map<String, int> _spectral = {};
   String ideVersion = "-";
   String? ideStatus = "-";
   String linesOfResolution = "-";
@@ -88,8 +84,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
   late Map<String, List<FlSpot>> featureData;
   Map<String, List<IdeFeature>> featureMap = {};
   Map<String, IdeFeature> lastFeature = {};
-  StreamSubscription<String>? _subscription;
-
+  
   double operationalThreshold = 4.0;
   double idleThreshold = 2.0;
   double cautionThreshold = 3.0;
@@ -105,7 +100,6 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
 
   bool _isPasswordUnlocked = false;
   bool _isDeviceConnected = false;
-  bool _allowNavigation = false;
   bool _popPageForDeviceNotReachable = false;
 
   List<double> har_freq = [-1];
@@ -251,11 +245,6 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
 
   Future<void> _processSerialDataValue(String value) async {
     List<String> dataArray = value.split(",");
-
-    String stime = "${dataArray[15].substring(0, 10)}${dataArray[15].substring(11, 13)}0";
-    int timestamp = int.parse(stime);
-    DateTime date = DateTime.fromMillisecondsSinceEpoch(timestamp);
-    String time = dataFormat.format(date);
 
     sensorStatus = dataArray[1];
 
@@ -571,7 +560,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
   }
 
   void _viewData() async {
-    final result = await Navigator.push(
+     await Navigator.push(
       context,
       MaterialPageRoute(
           builder: (context) => FftChartPage(
@@ -611,9 +600,9 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
           ),
         ),
         DraggableScrollableSheet(
-          initialChildSize: 0.3, // Initial size of the bottom sheet
+          initialChildSize: 0.4, // Initial size of the bottom sheet
           minChildSize: 0.1, // Minimum size of the bottom sheet
-          maxChildSize: 0.3, // Maximum size of the bottom sheet
+          maxChildSize: 0.4, // Maximum size of the bottom sheet
           builder: (context, scrollController) {
             return Container(
               decoration: const BoxDecoration(
@@ -647,7 +636,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                       _navigateToPage(
                           ChooseServerLocationPage(
                               deviceCommunicator: _deviceCommunicator,
-                              ideVersion: ideVersion ?? "",
+                              ideVersion: ideVersion,
                               isPageUnlocked: _isPasswordUnlocked,
                               passwordUnlocked: () => _isPasswordUnlocked = true),
                           (context, data) => showCustomSnackBar(context, "Command Sent To The Device", SnackBarType.success));
@@ -658,7 +647,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                     title: const Text('Update Server Configurations'),
                     onTap: () {
                       Navigator.pop(context, true);
-                      _navigateToPage(UpdateServerConfigPage(deviceCommunicator: _deviceCommunicator, ideVersion: ideVersion ?? ""),
+                      _navigateToPage(UpdateServerConfigPage(deviceCommunicator: _deviceCommunicator, ideVersion: ideVersion),
                           (context, data) => showCustomSnackBar(context, "Command Sent To The Device", SnackBarType.success));
                     },
                   ),
@@ -675,6 +664,15 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                           (context, data) => showCustomSnackBar(context, "Command Sent To The Device", SnackBarType.success));
                     },
                   ),
+                  ListTile(
+                    leading: const Icon(Icons.photo_library),
+                    title: const Text('Image Gallery'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _navigateToPage(
+                         MonitoringLocationImageGalleryPage(monitoringLocation: widget.monitoringLocation),(context, data) =>{});
+                    },
+                  )
                 ],
               ),
             );
@@ -1057,9 +1055,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
         return Colors.red;
       case SnackBarType.info:
         return Colors.blue;
-      default:
-        return Colors.black;
-    }
+      }
   }
 
   @override
@@ -1096,7 +1092,6 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
               TextButton(
                   onPressed: () {
                     setState(() {
-                      _allowNavigation = true;
                       Navigator.of(context).pop(true);
                     });
 
@@ -1110,12 +1105,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
 
     // If dialog was dismissed or user chose 'No', prevent navigation
 
-    // If the user chose 'Yes' or 'Ok', allow navigation
-    setState(() {
-      _allowNavigation = true;
-    });
-
-    if (shouldPop && _popPageForDeviceNotReachable) {
+     if (shouldPop && _popPageForDeviceNotReachable) {
       Navigator.pop(context);
     }
 

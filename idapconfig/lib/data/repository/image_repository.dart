@@ -21,7 +21,23 @@ class ImageRepository {
     try {
       await dataProvider.uploadMeasurementLocationImage(measurmentLocationId, imageFilePath, name,note);
     } catch (e) {
-      throw Exception('Failed to add device to plant');
+      throw Exception('Failed to upload ML image');
+    }
+  }
+
+  Future<void> updateMeasurementLocationImage(int attachmentId, String imageFilePath, String name, String note) async {
+    try {
+      await dataProvider.updateMeasurementLocationImage(attachmentId, imageFilePath, name,note);
+    } catch (e) {
+      throw Exception('Failed to update ML image');
+    }
+  }
+
+  Future<void> deleteMLImage(int attachmentId) async {
+    try {
+      await dataProvider.deleteMLImage(attachmentId);
+    } catch (e) {
+      throw Exception('Failed to delete ML image');
     }
   }
 

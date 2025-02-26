@@ -13,6 +13,12 @@ get_device_types_url: /getAllDeviceTypes
 add_device_to_plant_url: /saveDevices
 map_device_to_monitoring_location_url: /updateMonitor
 monitoring_location_feature_list_url: /feature-list?monitorId=
+asset_image_list_url: /assets/{assetId}/images
+ml_image_list_url: /measurement-locations/{measurementLocationId}/images
+upload_ml_image_url: /measurement-locations/{measurementLocationId}/images
+update_ml_image_url: /measurement-locations/images/{attachmentId}
+download_ml_image_url: /measurement-locations/images/{attachmentId}
+delete_ml_image_url: /measurement-locations/images/{attachmentId}
 
 
 MQTT_SECURE_FOR_IDE__VERSION_GREATER_THAN_210: '{"mqtt": {"mqttServerIP":"mqtt.infinite-uptime.com","port":8883,"username":"","password":"","tls":1}}'

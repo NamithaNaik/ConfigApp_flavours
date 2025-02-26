@@ -147,10 +147,17 @@ class AppState extends State<IDAPConfigApp> {
             .copyWith(primary: const Color.fromRGBO(8, 128, 234, 1), onPrimary: Colors.white),
         scaffoldBackgroundColor: Colors.white, // Set scaffold background color to white
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white, // Set app bar color to white
-          iconTheme: IconThemeData(color: Colors.black), // Set icon color for app bar
-          titleTextStyle: TextStyle(color: Colors.black, fontSize: 20), // Set title text style for app bar
+          backgroundColor: Colors.white,
+          elevation: 0, // Removes shadow
+          iconTheme: IconThemeData(color: Colors.black), // Icon color
+          titleTextStyle: TextStyle(
+            color: Colors.black,
+            fontSize: 20,
+            fontWeight: FontWeight.w500,
+          ),
+          surfaceTintColor: Colors.transparent
         ),
+        
         useMaterial3: true,
         fontFamily: "Inter");
   }
