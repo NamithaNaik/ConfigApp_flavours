@@ -6,7 +6,7 @@ class IdapProperties{
   String loginUrl;
   String ssoLoginUrl;
   String devicesByPlantIdUrl;
-  String monitoringLocationByLocationIdUrl;
+  String monitoringLocationByPlantIdUrl;
   String getMetadaUrl;
   String getAllDeviceTypesUrl;
   String addDeviceToPlantUrl;
@@ -35,7 +35,7 @@ class IdapProperties{
                   required this.loginUrl, 
                   required this.ssoLoginUrl,
                   required this.devicesByPlantIdUrl,
-                  required this.monitoringLocationByLocationIdUrl,
+                  required this.monitoringLocationByPlantIdUrl,
                   required this.getMetadaUrl,
                   required this.getAllDeviceTypesUrl,
                   required this.addDeviceToPlantUrl,
@@ -68,7 +68,7 @@ class IdapProperties{
     String loginUrl = IdapPropConfig.get("login_url");
     String ssoLoginUrl = IdapPropConfig.get("sso_login_url");
     String devicesByPlantIdUrl = IdapPropConfig.get("devices_by_plant_id_url");
-    String monitoringLocationByLocationIdUrl = IdapPropConfig.get("monitoring_locations_by_plant_id_url");
+    String monitoringLocationByPlantIdUrl = IdapPropConfig.get("monitoring_locations_by_plant_id_url");
     String getMetadaUrl = IdapPropConfig.get("get_metadata_url");
     String getAllDeviceTypesUrl = IdapPropConfig.get("get_device_types_url");
     String addDeviceToPlantUrl = IdapPropConfig.get("add_device_to_plant_url");
@@ -106,7 +106,7 @@ class IdapProperties{
               loginUrl:loginUrl,
               ssoLoginUrl:ssoLoginUrl,
               devicesByPlantIdUrl:devicesByPlantIdUrl,
-              monitoringLocationByLocationIdUrl:monitoringLocationByLocationIdUrl,
+              monitoringLocationByPlantIdUrl:monitoringLocationByPlantIdUrl,
               getMetadaUrl:getMetadaUrl,
               getAllDeviceTypesUrl:getAllDeviceTypesUrl,
               addDeviceToPlantUrl:addDeviceToPlantUrl,

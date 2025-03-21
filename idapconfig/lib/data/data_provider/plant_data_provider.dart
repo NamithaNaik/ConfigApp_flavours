@@ -26,7 +26,7 @@ class PlantDataProvider {
       int plantId) async {
     final params = {"id": plantId};
     final response = await RestClient.post(
-        IdapProperties.getAll().monitoringLocationByLocationIdUrl, params);
+        IdapProperties.getAll().monitoringLocationByPlantIdUrl, params);
     if (response != null) {
       List<dynamic> jsonList = jsonDecode(response);
       return jsonList.map((data) => MonitoringLocation.fromJson(data)).toList();

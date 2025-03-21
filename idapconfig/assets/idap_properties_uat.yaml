@@ -1,7 +1,8 @@
 base_url: https://uat-new-api-idap.infinite-uptime.com/api/2.0/admin
+idap_admin_api_url: https://uat-new-api-idap.infinite-uptime.com/admin
 fft_url: https://uat-new-api-idap.infinite-uptime.com/api/2.0/md/iu/md/api/fft-data?monitorId=
 plant_summary_url: https://uat-new-api-idap.infinite-uptime.com/api/2.0/md/summary/bymachine?plantId=
-app_version_no: "2.0.2"
+app_version_no: "2.0.3"
 
 #end points
 login_url: /login

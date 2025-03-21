@@ -1,7 +1,8 @@
 base_url: https://admin-backend.infinite-uptime.com
+idap_admin_api_url: https://api.infinite-uptime.com/admin
 fft_url: https://md-backend.infinite-uptime.com/iu/md/api/fft-data?monitorId=
 plant_summary_url: https://md-backend.infinite-uptime.com/summary/bymachine?plantId=
-app_version_no: "2.0.2"
+app_version_no: "2.0.3"
 
 #end points
 login_url: /login
