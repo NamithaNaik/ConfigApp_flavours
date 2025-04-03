@@ -2,6 +2,7 @@ import 'package:idap_configuration_app/platform/framework/auth/token_management/
 
 class IdapProperties{
   String baseUrl;
+  String idapApiBaseUrl;
   String idapAdminApiBaseUrl;
   String loginUrl;
   String ssoLoginUrl;
@@ -31,6 +32,7 @@ class IdapProperties{
   String deleteMLImageUrl;
 
   IdapProperties({required this.baseUrl,
+                  required this.idapApiBaseUrl,
                   required this.idapAdminApiBaseUrl,
                   required this.loginUrl, 
                   required this.ssoLoginUrl,
@@ -65,6 +67,7 @@ class IdapProperties{
   static IdapProperties getAll(){
     String baseUrl = IdapPropConfig.get("base_url");
     String idapAdminApiBaseUrl = IdapPropConfig.get("idap_admin_api_url");
+    String idapApiBaseUrl = IdapPropConfig.get("idap_api_url");
     String loginUrl = IdapPropConfig.get("login_url");
     String ssoLoginUrl = IdapPropConfig.get("sso_login_url");
     String devicesByPlantIdUrl = IdapPropConfig.get("devices_by_plant_id_url");
@@ -102,6 +105,7 @@ class IdapProperties{
     
     return IdapProperties(
               baseUrl: baseUrl,
+              idapApiBaseUrl:idapApiBaseUrl,
               idapAdminApiBaseUrl:idapAdminApiBaseUrl,
               loginUrl:loginUrl,
               ssoLoginUrl:ssoLoginUrl,

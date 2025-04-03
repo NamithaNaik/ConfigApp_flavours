@@ -134,7 +134,7 @@ class AuthenticationRepository {
   void checkAndUseExistingSession() async {
     await Future.delayed(const Duration(milliseconds: 200));
     String? lastLoginType = await LocalStore.getAny(LOGINTYPE);
-    if (lastLoginType == null || lastLoginType.isEmpty) {
+    if (lastLoginType == null || lastLoginType.isEmpty || _user == null) {
       _controller.add(AuthenticationStatus.noSession);
       //emit session doesnt exist
     } else {

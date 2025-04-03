@@ -1,4 +1,5 @@
 base_url: https://admin-backend.infinite-uptime.com
+idap_api_url: https://admin-backend.infinite-uptime.com
 idap_admin_api_url: https://api.infinite-uptime.com/admin
 fft_url: https://md-backend.infinite-uptime.com/iu/md/api/fft-data?monitorId=
 plant_summary_url: https://md-backend.infinite-uptime.com/summary/bymachine?plantId=
@@ -13,7 +14,7 @@ get_metadata_url: /monitors/metadata
 get_device_types_url: /getAllDeviceTypes
 add_device_to_plant_url: /saveDevices
 map_device_to_monitoring_location_url: /updateMonitor
-monitoring_location_feature_list_url: /feature-list?monitorId=
+monitoring_location_feature_list_url: /features-list-with-analysis-mode/by-type?types=basic,fft&monitorId=
 asset_image_list_url: /assets/{assetId}/images
 ml_image_list_url: /measurement-locations/{measurementLocationId}/images
 upload_ml_image_url: /measurement-locations/{measurementLocationId}/images

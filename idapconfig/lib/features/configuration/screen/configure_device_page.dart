@@ -18,6 +18,7 @@ import 'package:idap_configuration_app/features/configuration/widgets/feature_st
 import 'package:idap_configuration_app/features/info/screen/device_info_page.dart';
 import 'package:idap_configuration_app/features/monitoring_location_gallery/monitoring_location_image_gallery_page.dart';
 import 'package:idap_configuration_app/model/auth/idap_properties.dart';
+import 'package:idap_configuration_app/model/auth/user.dart';
 import 'package:idap_configuration_app/model/fft/fft_data.dart';
 import 'package:idap_configuration_app/model/ide_feature.dart';
 import 'package:idap_configuration_app/model/monitor/monitoring_location.dart';
@@ -42,6 +43,7 @@ class ConfigureDevicePage extends StatefulWidget {
   final int? plantId;
   final MonitoringLocation monitoringLocation;
   final MonitoringLocationRepository monitoringLocationRepository;
+  final User user;
 
   const ConfigureDevicePage(
       {super.key,
@@ -49,13 +51,18 @@ class ConfigureDevicePage extends StatefulWidget {
       required this.device,
       required this.plantId,
       required this.monitoringLocation,
-      required this.monitoringLocationRepository});
+      required this.monitoringLocationRepository,
+      required this.user});
 
   @override
   State createState() => _ConfigureDevicePageState();
 }
 
 class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
+  static const List<String> velocityFeatureCodes = ["0002", "0003", "0004", "fftVelocityX", "fftVelocityY", "fftVelocityZ"];
+  static const List<String> temperatureFeatureCodes = ["0005"];
+  static const List<String> accelerationFeatureCodes = ["0001", "TA"];
+
   DateFormat dataFormat = DateFormat('yyyy-MM-dd HH:mm:ss');
   late final DeviceCommunicator _deviceCommunicator;
   bool _isConnected = false;
@@ -253,6 +260,9 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
     for (int i = 3; i < 15; i += 2) {
       String featureId = dataArray[i];
       double featureValue = double.parse(dataArray[i + 1]);
+
+      //Transform data base on users units preference (SI/Imperial)
+      featureValue = transformData(featureId, featureValue);
       IdeFeature? ideFeature;
 
       if (featureMap[featureId] == null) {
@@ -1111,7 +1121,25 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
 
     return Future.value(shouldPop ?? false);
   }
+
+  double transformData(String featureId, double featureValue) {
+    if(widget.user.unitPreference != null && widget.user.unitPreference!.isNotEmpty && widget.user.unitPreference!.toLowerCase() != "si"){
+      if (velocityFeatureCodes.contains(featureId)) {
+        return featureValue * 0.0393701; // Convert mm/s to inches/s
+      } else if (temperatureFeatureCodes.contains(featureId)) {
+        return (featureValue * 9 / 5) + 32; // Convert Celsius to Fahrenheit
+      } else if (accelerationFeatureCodes.contains(featureId)) {
+        return featureValue * 0.010391; // Convert (m/s²)² to (G)²
+      } else {
+        return featureValue;
+      }  
+    }
+
+    return featureValue;
+  }
 }
+
+
 
 class WifiCommandCard extends StatelessWidget {
   final void Function() configureWifi;

@@ -14,6 +14,7 @@ class User {
   final ScopeSelector scopeSelector;
   final bool admin;
   final bool loggedIn;
+  final String? unitPreference;
 
   User({
     required this.id,
@@ -26,6 +27,7 @@ class User {
     required this.scopeSelector,
     required this.admin,
     required this.loggedIn,
+    this.unitPreference,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
