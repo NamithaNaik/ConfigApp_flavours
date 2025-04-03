@@ -6,58 +6,68 @@ import 'package:idap_configuration_app/model/metadata/metadata.dart';
 import 'package:idap_configuration_app/model/monitor/monitoring_location.dart';
 import 'package:idap_configuration_app/model/serverresponse/server_response.dart';
 import 'package:idap_configuration_app/model/summary/summary_info.dart';
+import 'package:idap_configuration_app/platform/framework/auth/token_management/exceptions/data_provider_exception.dart';
 import 'package:idap_configuration_app/platform/util/rest_client/rest_client.dart';
+import 'package:idap_configuration_app/util/data_provider_utils.dart';
 
 class PlantDataProvider {
-  Future<List<Device>> fetchPlantDevices(int plantId) async {
-    final params = {"id": plantId};
-    final response = await RestClient.post(
-        IdapProperties.getAll().devicesByPlantIdUrl, params);
+  final _idapProps = IdapProperties.getAll();
 
-    if (response != null) {
-      List<dynamic> jsonList = jsonDecode(response);
-      return jsonList.map((data) => Device.fromJson(data)).toList();
-    } else {
-      throw Exception("Failed to load devices");
+ 
+
+  Future<List<Device>> fetchPlantDevices(int plantId) async {
+    try {
+      final response = await RestClient.post(_idapProps.devicesByPlantIdUrl, idParam(plantId));
+      if (response != null) {
+        return mapList(response, Device.fromJson);
+      } else {
+        throw DataProviderException(message: "Failed to load devices");
+      }
+    } catch (e) {
+      throw DataProviderException(message: "Error fetching devices", cause: e);
     }
   }
 
-  Future<List<MonitoringLocation>> fetchPlantMonitoringLocations(
-      int plantId) async {
-    final params = {"id": plantId};
-    final response = await RestClient.post(
-        IdapProperties.getAll().monitoringLocationByLocationIdUrl, params);
-    if (response != null) {
-      List<dynamic> jsonList = jsonDecode(response);
-      return jsonList.map((data) => MonitoringLocation.fromJson(data)).toList();
-    } else {
-      throw Exception("Failed to fetch monitoring locations");
+  Future<List<MonitoringLocation>> fetchPlantMonitoringLocations(int plantId) async {
+    try {
+      final response = await RestClient.post(_idapProps.monitoringLocationByPlantIdUrl, idParam(plantId));
+      if (response != null) {
+        return mapList(response, MonitoringLocation.fromJson);
+      } else {
+        throw DataProviderException(message: "Failed to fetch monitoring locations");
+      }
+    } catch (e) {
+      throw DataProviderException(message: "Error fetching monitoring locations", cause: e);
     }
   }
 
   Future<Metadata> fetchMetadata() async {
-    final response =
-        await RestClient.get(IdapProperties.getAll().getMetadaUrl);
-    if (response != null) {
-      return Metadata.fromJson(jsonDecode(response));
-    } else {
-      throw Exception("Failed to fetch Metadata");
+    try {
+      final response = await RestClient.get(_idapProps.getMetadaUrl);
+      if (response != null) {
+        return Metadata.fromJson(jsonDecode(response));
+      } else {
+        throw DataProviderException(message: "Failed to fetch metadata");
+      }
+    } catch (e) {
+      throw DataProviderException(message: "Error fetching metadata", cause: e);
     }
   }
 
   Future<List<DeviceType>> fetchDeviceTypes() async {
-    final response =
-        await RestClient.get(IdapProperties.getAll().getAllDeviceTypesUrl);
-    if (response != null) {
-      List<dynamic> jsonList = jsonDecode(response);
-      return jsonList.map((data) => DeviceType.fromJson(data)).toList();
-    } else {
-      throw Exception("Failed to fetch device types");
+    try {
+      final response = await RestClient.get(_idapProps.getAllDeviceTypesUrl);
+      if (response != null) {
+        return mapList(response, DeviceType.fromJson);
+      } else {
+        throw DataProviderException(message: "Failed to fetch device types");
+      }
+    } catch (e) {
+      throw DataProviderException(message: "Error fetching device types", cause: e);
     }
   }
 
-  Future<void> addDeviceToPlant(
-      String deviceIdentifier, int plantId, int deviceTypeId) async {
+  Future<void> addDeviceToPlant(String deviceIdentifier, int plantId, int deviceTypeId) async {
     final params = {
       "plantId": plantId,
       "deviceIdentifier": deviceIdentifier,
@@ -68,28 +78,30 @@ class PlantDataProvider {
       "wifiMacId": ""
     };
 
-    final response = await RestClient.post(
-        IdapProperties.getAll().addDeviceToPlantUrl, params);
-
-    if (response != null) {
-      ServerResponse serverResponse = ServerResponse.fromJson(jsonDecode(response));
-      
-      if(!serverResponse.successful){
-          throw Exception("Failed to add device to plant");
+    try {
+      final response = await RestClient.post(_idapProps.addDeviceToPlantUrl, params);
+      if (response != null) {
+        final serverResponse = ServerResponse.fromJson(jsonDecode(response));
+        if (!serverResponse.successful) {
+          throw DataProviderException(message: "Failed to add device to plant");
+        }
+      } else {
+        throw DataProviderException(message: "Failed to add device to plant");
       }
-      
-    } else {
-      throw Exception("Failed to add device to plant");
+    } catch (e) {
+      throw DataProviderException(message: "Error adding device to plant", cause: e);
     }
   }
 
-  Future<void> mapDeviceToLocation(String deviceIdentifier, 
-                                   int machineId, 
-                                   int monitorlocationId, 
-                                   String monitorlocationLabel, 
-                                   String specs, 
-                                   String orientationCode, 
-                                   String mountingPosition) async {
+  Future<void> mapDeviceToLocation(
+    String deviceIdentifier,
+    int machineId,
+    int monitorlocationId,
+    String monitorlocationLabel,
+    String specs,
+    String orientationCode,
+    String mountingPosition,
+  ) async {
     final params = {
       "id": monitorlocationId,
       "deviceIdentifier": deviceIdentifier,
@@ -100,41 +112,32 @@ class PlantDataProvider {
       "sensorMountingPosition": mountingPosition
     };
 
-    final response = await RestClient.put(
-        IdapProperties.getAll().mapDeviceToMonitoringLocationUrl, params);
-
-    if (response != null) {
-      ServerResponse serverResponse = ServerResponse.fromJson(jsonDecode(response));
-      
-      if(!serverResponse.successful){
-          throw Exception("Failed to map device to montoring location");
+    try {
+      final response = await RestClient.put(_idapProps.mapDeviceToMonitoringLocationUrl, params);
+      if (response != null) {
+        final serverResponse = ServerResponse.fromJson(jsonDecode(response));
+        if (!serverResponse.successful) {
+          throw DataProviderException(message: "Failed to map device to monitoring location");
+        }
+      } else {
+        throw DataProviderException(message: "Failed to map device to monitoring location");
       }
-      
-    } else {
-      throw Exception("Failed to map device to montoring location");
+    } catch (e) {
+      throw DataProviderException(message: "Error mapping device to monitoring location", cause: e);
     }
   }
 
   Future<SummaryInfo> fetchPlantSummaryInfo(int plantId) async {
-    final response =
-        await RestClient.get('${IdapProperties.getAll().plantSummaryUrl}$plantId');
-    if (response != null) {
-      return SummaryInfo.fromJson(jsonDecode(response));
-    } else {
-      throw Exception("Failed to fetch SummaryInfo");
+    try {
+      final response = await RestClient.get('${_idapProps.plantSummaryUrl}$plantId');
+      if (response != null) {
+        return SummaryInfo.fromJson(jsonDecode(response));
+      } else {
+        throw DataProviderException(message: "Failed to fetch summary info");
+      }
+    } catch (e) {
+      throw DataProviderException(message: "Error fetching summary info", cause: e);
     }
   }
-
 }
 
-class DataProviderException implements Exception {
-  final String message;
-  final dynamic cause;
-
-  DataProviderException({required this.message, this.cause});
-
-  @override
-  String toString() {
-    return 'DataProviderException: $message';
-  }
-}

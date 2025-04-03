@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:idap_configuration_app/model/modbusconfig/modbus_config.dart';
 import 'package:idap_configuration_app/platform/framework/auth/token_management/local_store.dart';
@@ -125,7 +126,9 @@ class _ModbusConfgurationPageState extends State<ModbusConfgurationPage> {
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: SpinKitChasingDots(
+                                  color: Color.fromRGBO(28, 32, 36, 1),
+                                ))
             : _isError
                 ? const Center(child: Text('Failed to load data'))
                 : SingleChildScrollView(

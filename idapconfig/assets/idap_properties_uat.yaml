@@ -1,7 +1,9 @@
 base_url: https://uat-new-api-idap.infinite-uptime.com/api/2.0/admin
+idap_api_url: https://uat-new-admin-backend.infinite-uptime.com
+idap_admin_api_url: https://uat-new-api-idap.infinite-uptime.com/admin
 fft_url: https://uat-new-api-idap.infinite-uptime.com/api/2.0/md/iu/md/api/fft-data?monitorId=
 plant_summary_url: https://uat-new-api-idap.infinite-uptime.com/api/2.0/md/summary/bymachine?plantId=
-app_version_no: "2.0.2"
+app_version_no: "2.0.3"
 
 #end points
 login_url: /login
@@ -12,7 +14,13 @@ get_metadata_url: /monitors/metadata
 get_device_types_url: /getAllDeviceTypes
 add_device_to_plant_url: /saveDevices
 map_device_to_monitoring_location_url: /updateMonitor
-monitoring_location_feature_list_url: /feature-list?monitorId=
+monitoring_location_feature_list_url: /features-list-with-analysis-mode/by-type?types=basic,fft&monitorId=
+asset_image_list_url: /assets/{assetId}/images
+ml_image_list_url: /measurement-locations/{measurementLocationId}/images
+upload_ml_image_url: /measurement-locations/{measurementLocationId}/images
+update_ml_image_url: /measurement-locations/images/{attachmentId}
+download_ml_image_url: /measurement-locations/images/{attachmentId}
+delete_ml_image_url: /measurement-locations/images/{attachmentId}
 
 
 MQTT_SECURE_FOR_IDE__VERSION_GREATER_THAN_210: '{"mqtt": {"mqttServerIP":"mqtt-uat-new.infinite-uptime.com","port":8883,"username":"","password":"","tls":1}}'

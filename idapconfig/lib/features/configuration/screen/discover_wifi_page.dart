@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:idap_configuration_app/features/home/widgets/wifi_rssi_strength_indicator.dart';
 import 'package:idap_configuration_app/platform/screens/qr_code_scanner_page.dart';
 import 'package:wifi_scan/wifi_scan.dart';
@@ -371,7 +372,9 @@ class _ConfigureWifiPageState extends State<DiscoverWifiPage>  {
             const SizedBox(height: 16),
             Expanded(
               child: _isScanning
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: SpinKitChasingDots(
+                                  color: Color.fromRGBO(28, 32, 36, 1),
+                                ))
                   : _wifiNetworks.isEmpty
                       ? const Center(child: Text("No Wi-Fi networks found"))
                       : ListView.builder(

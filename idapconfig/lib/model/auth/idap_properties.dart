@@ -2,10 +2,12 @@ import 'package:idap_configuration_app/platform/framework/auth/token_management/
 
 class IdapProperties{
   String baseUrl;
+  String idapApiBaseUrl;
+  String idapAdminApiBaseUrl;
   String loginUrl;
   String ssoLoginUrl;
   String devicesByPlantIdUrl;
-  String monitoringLocationByLocationIdUrl;
+  String monitoringLocationByPlantIdUrl;
   String getMetadaUrl;
   String getAllDeviceTypesUrl;
   String addDeviceToPlantUrl;
@@ -22,12 +24,20 @@ class IdapProperties{
   String fftUrl;
   String plantSummaryUrl;
   String appVersionNo;
+  String assetImageListUrl;
+  String uploadMLImageUrl;
+  String updateMLImageUrl;
+  String downloadMlImageUrl;
+  String mlImageListUrl;
+  String deleteMLImageUrl;
 
   IdapProperties({required this.baseUrl,
+                  required this.idapApiBaseUrl,
+                  required this.idapAdminApiBaseUrl,
                   required this.loginUrl, 
                   required this.ssoLoginUrl,
                   required this.devicesByPlantIdUrl,
-                  required this.monitoringLocationByLocationIdUrl,
+                  required this.monitoringLocationByPlantIdUrl,
                   required this.getMetadaUrl,
                   required this.getAllDeviceTypesUrl,
                   required this.addDeviceToPlantUrl,
@@ -43,20 +53,32 @@ class IdapProperties{
                   required this.httpForIdeVersionLessThan112,
                   required this.fftUrl,
                   required this.plantSummaryUrl,
-                  required this.appVersionNo});
+                  required this.appVersionNo,
+                  required this.assetImageListUrl,
+                  required this.uploadMLImageUrl,
+                  required this.downloadMlImageUrl,
+                  required this.mlImageListUrl,
+                  required this.updateMLImageUrl,
+                  required this.deleteMLImageUrl
+                  });
 
+  
 
   static IdapProperties getAll(){
     String baseUrl = IdapPropConfig.get("base_url");
+    String idapAdminApiBaseUrl = IdapPropConfig.get("idap_admin_api_url");
+    String idapApiBaseUrl = IdapPropConfig.get("idap_api_url");
     String loginUrl = IdapPropConfig.get("login_url");
     String ssoLoginUrl = IdapPropConfig.get("sso_login_url");
     String devicesByPlantIdUrl = IdapPropConfig.get("devices_by_plant_id_url");
-    String monitoringLocationByLocationIdUrl = IdapPropConfig.get("monitoring_locations_by_plant_id_url");
+    String monitoringLocationByPlantIdUrl = IdapPropConfig.get("monitoring_locations_by_plant_id_url");
     String getMetadaUrl = IdapPropConfig.get("get_metadata_url");
     String getAllDeviceTypesUrl = IdapPropConfig.get("get_device_types_url");
     String addDeviceToPlantUrl = IdapPropConfig.get("add_device_to_plant_url");
     String mapDeviceToMonitoringLocationUrl = IdapPropConfig.get("map_device_to_monitoring_location_url");
     String monitoringLocationFeatureListUrl = IdapPropConfig.get("monitoring_location_feature_list_url");
+    String assetImageListUrl = IdapPropConfig.get("asset_image_list_url");
+    String uploadMLImageUrl = IdapPropConfig.get("upload_ml_image_url");
 
     String fftUrl = IdapPropConfig.get("fft_url");
     String mqttSecureForIdeVersionGreaterThan210 = IdapPropConfig.get("MQTT_SECURE_FOR_IDE__VERSION_GREATER_THAN_210");
@@ -69,6 +91,11 @@ class IdapProperties{
     String httpForIdeVersionLessThan112 = IdapPropConfig.get("HTTP_FOR_IDE__VERSION_LESS_THAN_112");
     String plantSummaryUrl = IdapPropConfig.get("plant_summary_url");
     String appVersionNo = IdapPropConfig.get("app_version_no");
+    String downloadMlImageUrl = IdapPropConfig.get("download_ml_image_url");
+    String  mlImageListUrl =  IdapPropConfig.get("ml_image_list_url");
+    String updateMLImageUrl = IdapPropConfig.get("update_ml_image_url");
+    String deleteMLImageUrl = IdapPropConfig.get("delete_ml_image_url");
+
 
 
 
@@ -78,10 +105,12 @@ class IdapProperties{
     
     return IdapProperties(
               baseUrl: baseUrl,
+              idapApiBaseUrl:idapApiBaseUrl,
+              idapAdminApiBaseUrl:idapAdminApiBaseUrl,
               loginUrl:loginUrl,
               ssoLoginUrl:ssoLoginUrl,
               devicesByPlantIdUrl:devicesByPlantIdUrl,
-              monitoringLocationByLocationIdUrl:monitoringLocationByLocationIdUrl,
+              monitoringLocationByPlantIdUrl:monitoringLocationByPlantIdUrl,
               getMetadaUrl:getMetadaUrl,
               getAllDeviceTypesUrl:getAllDeviceTypesUrl,
               addDeviceToPlantUrl:addDeviceToPlantUrl,
@@ -97,7 +126,14 @@ class IdapProperties{
               httpForIdeVersionLessThan112:httpForIdeVersionLessThan112,
               fftUrl:fftUrl,
               plantSummaryUrl:plantSummaryUrl,
-              appVersionNo:appVersionNo);
+              appVersionNo:appVersionNo,
+              assetImageListUrl:assetImageListUrl,
+              uploadMLImageUrl:uploadMLImageUrl,
+              downloadMlImageUrl:downloadMlImageUrl,
+              mlImageListUrl:mlImageListUrl,
+              updateMLImageUrl:updateMLImageUrl,
+              deleteMLImageUrl:deleteMLImageUrl
+              );
   }
 
 }

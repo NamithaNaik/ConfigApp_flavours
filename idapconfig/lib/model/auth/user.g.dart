@@ -18,6 +18,7 @@ User _$UserFromJson(Map<String, dynamic> json) => User(
           ScopeSelector.fromJson(json['scopeSelector'] as Map<String, dynamic>),
       admin: json['admin'] as bool,
       loggedIn: json['loggedIn'] as bool,
+      unitPreference: json['unitPreference'] as String?,
     );
 
 Map<String, dynamic> _$UserToJson(User instance) => <String, dynamic>{
@@ -31,6 +32,7 @@ Map<String, dynamic> _$UserToJson(User instance) => <String, dynamic>{
       'scopeSelector': instance.scopeSelector.toJson(),
       'admin': instance.admin,
       'loggedIn': instance.loggedIn,
+      'unitPreference': instance.unitPreference,
     };
 
 ScopeSelector _$ScopeSelectorFromJson(Map<String, dynamic> json) =>

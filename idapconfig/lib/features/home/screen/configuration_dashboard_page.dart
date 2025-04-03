@@ -30,7 +30,9 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 class ConfigurationDashboardPage extends StatefulWidget {
   static const routeName = '/configuration_dashboard';
 
-  const ConfigurationDashboardPage({super.key});
+  User? user;
+
+  ConfigurationDashboardPage({super.key, this.user});
 
   @override
   State<ConfigurationDashboardPage> createState() => _ConfigurationDashboardPageState();
@@ -51,6 +53,8 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
   Map<int?, List<MonitoringLocation?>> machineToEmptyLocationsMap = {};
   List<Machine?> machinesWithEmptyLocations = [];
   Metadata? metadata;
+  User? _userDetail;
+  
   
   
   @override
@@ -241,12 +245,12 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
         }
       },
       builder: (context, state) {
-        User? userDetail = context.read<AuthenticationRepository>().getUserDetail();
-        List<Plant> plants = IdapUtil.getPlantsForUser(userDetail!);
+        _userDetail = context.read<AuthenticationRepository>().getUserDetail();
+        List<Plant> plants = IdapUtil.getPlantsForUser(_userDetail!!);
         String initials =
-            "${userDetail.firstName.isNotEmpty ? userDetail.firstName.substring(0, 1) : ""}${userDetail.lastName.isNotEmpty ? userDetail.lastName.substring(0, 1) : ""}";
-        String name = '${userDetail.firstName} ${userDetail.lastName}';
-        String email = userDetail.email ?? "";
+            "${_userDetail!.firstName.isNotEmpty ? _userDetail!.firstName.substring(0, 1) : ""}${_userDetail!.lastName.isNotEmpty ? _userDetail!.lastName.substring(0, 1) : ""}";
+        String name = '${_userDetail!.firstName} ${_userDetail!.lastName}';
+        String email = _userDetail!.email ?? "";
         return Scaffold(
           backgroundColor: Colors.white,
           drawer: ProfileDrawer(
@@ -523,6 +527,7 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
               plantId: _selectedPlant?.id,
               monitoringLocation: locationsWithDeviceMap[deviceId]!,
               monitoringLocationRepository: context.read<MonitoringLocationRepository>(),
+              user: _userDetail!,
             );
           }
         },
@@ -712,5 +717,19 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
     }
 
     return deviceIdentifier1.compareTo(deviceIdentifier2);
+  }
+}
+
+class PlantChangeNotifier extends ChangeNotifier {
+  Plant? _plant;
+  dynamic _plantData;
+  
+  Plant? get plant => _plant;
+  dynamic get plantData => _plantData;
+
+  void updatePlant(Plant plant,dynamic plantData) {
+    _plant = plant;
+    _plantData = plantData;
+    notifyListeners(); // Notify listeners to rebuild
   }
 }

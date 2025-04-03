@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:idap_configuration_app/model/auth/idap_properties.dart';
 import 'package:idap_configuration_app/platform/framework/bluetooth/device_communicator.dart';
 
@@ -114,7 +115,9 @@ class _UpdateServerConfigPageState extends State<UpdateServerConfigPage> {
             const SizedBox(height: 16),
 
             _isLoading ?
-            const Center(child: CircularProgressIndicator()):
+            const Center(child: SpinKitChasingDots(
+                                  color: Color.fromRGBO(28, 32, 36, 1),
+                                )):
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
