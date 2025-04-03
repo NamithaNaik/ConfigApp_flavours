@@ -93,16 +93,15 @@ class AuthenticationRepository {
     );
 
     try {
-      final AuthorizationTokenResponse? result =  await appAuth.authorizeAndExchangeCode(
+      final AuthorizationTokenResponse result =  await appAuth.authorizeAndExchangeCode(
                                                     AuthorizationTokenRequest(
                                                       config.clientId,
                                                       config.redirectUrl,
                                                       serviceConfiguration: serviceConfiguration,
                                                       scopes: config.scopes,
-                                                      preferEphemeralSession: false,
                                                     ),
                                                   );
-      await LocalStore.setAccessToken(result!.accessToken!);
+      await LocalStore.setAccessToken(result.accessToken!);
       await LocalStore.setTokenType(result.tokenType!);
       await LocalStore.setRefreshToken(result.refreshToken);
       await LocalStore.setIdToken(result.idToken!);
@@ -135,7 +134,7 @@ class AuthenticationRepository {
   void checkAndUseExistingSession() async {
     await Future.delayed(const Duration(milliseconds: 200));
     String? lastLoginType = await LocalStore.getAny(LOGINTYPE);
-    if (lastLoginType == null || lastLoginType.isEmpty) {
+    if (lastLoginType == null || lastLoginType.isEmpty || _user == null) {
       _controller.add(AuthenticationStatus.noSession);
       //emit session doesnt exist
     } else {

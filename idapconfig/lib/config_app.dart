@@ -9,7 +9,6 @@ import 'package:idap_configuration_app/data/repository/fft_repository.dart';
 import 'package:idap_configuration_app/data/repository/monitoring_location_repository.dart';
 import 'package:idap_configuration_app/data/repository/plant_repository.dart';
 import 'package:idap_configuration_app/features/home/screen/configuration_dashboard_page.dart';
-import 'package:idap_configuration_app/features/home/screen/home_page.dart';
 import 'package:idap_configuration_app/features/login/screen/login_page.dart';
 import 'package:idap_configuration_app/localization/model/locale.dart';
 import 'package:idap_configuration_app/platform/bloc/auth/auth_bloc.dart';
@@ -33,20 +32,23 @@ class IDAPConfigApp extends StatefulWidget {
 }
 
 class AppState extends State<IDAPConfigApp> {
-  late final AuthenticationRepository _authenticationRepository;
+  late final AuthenticationRepository _authenticationRepository =AuthenticationRepository();
   late final PlantRepository _plantRepository;
   late final MonitoringLocationRepository _monitoringLocationRepository;
   late final FftRepository _fftRepository;
 
   @override
   void initState() {
-    IdapPropConfig.load();
-    _authenticationRepository = AuthenticationRepository();
+    loadConfig();
+    RestClient.init(_authenticationRepository);
+    super.initState();
+  }
+
+  void loadConfig() async {
+    await IdapPropConfig.load();
     _plantRepository = PlantRepository(dataProvider: PlantDataProvider());
     _monitoringLocationRepository = MonitoringLocationRepository(dataProvider: MonitoringLocationDataProvider());
     _fftRepository = FftRepository(dataProvider: FftDataProvider());
-    RestClient.init(_authenticationRepository);
-    super.initState();
   }
 
   @override
@@ -130,7 +132,7 @@ class AppState extends State<IDAPConfigApp> {
                           return const LoginPage();
                         case ConfigurationDashboardPage.routeName:
                         default:
-                          return const ConfigurationDashboardPage();
+                          return ConfigurationDashboardPage();
                       }
                     },
                   );
@@ -147,10 +149,17 @@ class AppState extends State<IDAPConfigApp> {
             .copyWith(primary: const Color.fromRGBO(8, 128, 234, 1), onPrimary: Colors.white),
         scaffoldBackgroundColor: Colors.white, // Set scaffold background color to white
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white, // Set app bar color to white
-          iconTheme: IconThemeData(color: Colors.black), // Set icon color for app bar
-          titleTextStyle: TextStyle(color: Colors.black, fontSize: 20), // Set title text style for app bar
+          backgroundColor: Colors.white,
+          elevation: 0, // Removes shadow
+          iconTheme: IconThemeData(color: Colors.black), // Icon color
+          titleTextStyle: TextStyle(
+            color: Colors.black,
+            fontSize: 20,
+            fontWeight: FontWeight.w500,
+          ),
+          surfaceTintColor: Colors.transparent
         ),
+        
         useMaterial3: true,
         fontFamily: "Inter");
   }

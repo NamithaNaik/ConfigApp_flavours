@@ -44,14 +44,18 @@ class SplashState extends State<SplashScreen> {
     return BlocListener<AuthBloc, AuthState>(listener: (BuildContext context, AuthState state) {
       if (state.status == AuthenticationStatus.authenticated) {
         User? userDetail = context.read<AuthenticationRepository>().getUserDetail();
-        List<Plant> plants = IdapUtil.getPlantsForConfiguration(userDetail!);
 
-        if(plants.isNotEmpty){
-             Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) =>  const ConfigurationDashboardPage()));
-        }else{
-            Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) =>  SummaryDashboardPage()));
+        if (userDetail == null) {
+          context.read<AuthBloc>().add(CheckForExistingSession());
+        } else {
+          List<Plant> plants = IdapUtil.getPlantsForConfiguration(userDetail!);
+
+          if (plants.isNotEmpty) {
+            Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => ConfigurationDashboardPage(user: userDetail)));
+          } else {
+            Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => SummaryDashboardPage()));
+          }
         }
-       
       }
     }, child: BlocBuilder<AuthBloc, AuthState>(builder: (context, state) {
       if (state.status == AuthenticationStatus.unknown || state.status == AuthenticationStatus.authenticated) {
@@ -87,26 +91,25 @@ class SplashView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(color: Colors.white),
-      child:  Center(
+      child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children:  [
+          children: [
             Padding(
               padding: const EdgeInsets.all(8.0),
-              child:Directionality(
-            textDirection: TextDirection.ltr, // Add this to avoid warnings
-            child: Text(
-              "Version ${IdapProperties.getAll().appVersionNo}",
-              style:  TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade800,
-                fontFamily: "Roboto",
-                fontStyle: FontStyle.normal,
-                fontWeight: FontWeight.bold,
-                decoration: TextDecoration.none
+              child: Directionality(
+                textDirection: TextDirection.ltr, // Add this to avoid warnings
+                child: Text(
+                  "Version ${IdapProperties.getAll().appVersionNo}",
+                  style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey.shade800,
+                      fontFamily: "Roboto",
+                      fontStyle: FontStyle.normal,
+                      fontWeight: FontWeight.bold,
+                      decoration: TextDecoration.none),
+                ),
               ),
-            ),
-          ),
             ),
             const SizedBox(height: 16), // Add some space between the text and the loader
             const SpinKitChasingDots(

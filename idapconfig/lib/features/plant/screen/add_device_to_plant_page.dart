@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:idap_configuration_app/data/repository/plant_repository.dart';
@@ -101,26 +102,45 @@ class _AddDeviceToPlantPageState extends State<AddDeviceToPlantPage> {
   }
 
   Future<void> _addDeviceToPlant() async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    try {
-      await widget.plantRepository.addDeviceToPlant(
-        deviceIdentifier: deviceId!,
-        plantId: widget.plant?.id ?? 0,
-        deviceTypeId: _selectedDeviceType?.id ?? 0,
-      );
+    setState(() {
+      _isLoading = true;
+    });
+
+    if(!validate()){
+      FocusManager.instance.primaryFocus?.unfocus();
+      try {
+        await widget.plantRepository.addDeviceToPlant(
+          deviceIdentifier: deviceId!,
+          plantId: widget.plant?.id ?? 0,
+          deviceTypeId: _selectedDeviceType?.id ?? 0,
+        );
+        Fluttertoast.showToast(
+          msg: "Device added successfully",
+          toastLength: Toast.LENGTH_SHORT,
+          gravity: ToastGravity.BOTTOM,
+        );
+        Navigator.pop(context, true); // Pass true to indicate success
+      } catch (e) {
+        setState(() {
+          _isLoading = false;
+        });
+        Fluttertoast.showToast(
+          msg: "Device could not be added to the plant",
+          toastLength: Toast.LENGTH_SHORT,
+          gravity: ToastGravity.BOTTOM,
+        );
+      }
+    }else {
+      setState(() {
+        _isLoading = false;
+      });
       Fluttertoast.showToast(
-        msg: "Device added successfully",
-        toastLength: Toast.LENGTH_SHORT,
-        gravity: ToastGravity.BOTTOM,
-      );
-      Navigator.pop(context, true); // Pass true to indicate success
-    } catch (e) {
-      Fluttertoast.showToast(
-        msg: "Device could not be added to the plant",
+        msg: "Please fill all the fields",
         toastLength: Toast.LENGTH_SHORT,
         gravity: ToastGravity.BOTTOM,
       );
     }
+    
   }
 
   Future<void> _fetchMacId() async {
@@ -148,7 +168,9 @@ class _AddDeviceToPlantPageState extends State<AddDeviceToPlantPage> {
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: SpinKitChasingDots(
+                                  color: Color.fromRGBO(28, 32, 36, 1),
+                                ))
             : _isError
                 ? const Center(child: Text('Failed to load device types'))
                 : SingleChildScrollView(
@@ -188,9 +210,11 @@ class _AddDeviceToPlantPageState extends State<AddDeviceToPlantPage> {
                                   ),
                                 ),
                                 child: const Text("Fetch MAC ID"),)
-                                : Padding(
-                                  padding: const EdgeInsets.only(left: 20.0, right: 20.0),
-                                  child: CircularProgressIndicator(),
+                                : const Padding(
+                                  padding: EdgeInsets.only(left: 20.0, right: 20.0),
+                                  child: SpinKitChasingDots(
+                                  color: Color.fromRGBO(28, 32, 36, 1),
+                                ),
                                 ),
                               )
                             ],
