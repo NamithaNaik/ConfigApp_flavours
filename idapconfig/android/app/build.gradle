@@ -53,8 +53,8 @@ android {
         applicationId = "com.idragonit.bearingmonitor"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = 208
-        versionName = "2.0.2"
+        versionCode = 211
+        versionName = "2.0.3"
         manifestPlaceholders += [
                 'appAuthRedirectScheme': 'idapnew'
         ]
