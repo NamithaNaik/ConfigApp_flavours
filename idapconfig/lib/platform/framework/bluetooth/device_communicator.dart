@@ -7,9 +7,7 @@ import 'package:crypto/crypto.dart';
 
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:idap_configuration_app/features/configuration/screen/configure_device_page.dart';
-import 'package:idap_configuration_app/model/ide_feature.dart';
 import 'package:idap_configuration_app/util/gatt_attributes.dart';
-import 'package:intl/intl.dart';
 
 class DeviceCommunicator {
   static const int IDE_TYPE_IDE = 0;
@@ -35,7 +33,7 @@ class DeviceCommunicator {
   static const String WIFI_PW_CMD = "WIFI-PW-%s-WP-IFIW";
   static const String RECORD_START_CMD = "3000000000000000000";
   static const String RECORD_STOP_CMD = "4000000000000000000";
-  
+
   static const String IDE_VERSION_PREFIX = "IDE-VERSION-";
   static const String WIFI_MAC_ADDRESS_PREFIX = "WIFI-MAC-";
   static const String WIFI_STATUS_PREFIX = "WIFI-";
@@ -72,11 +70,11 @@ class DeviceCommunicator {
   String bleWifiMacAddress = "";
   String ideVersion = "";
   String _deviceId = "";
-  
+
   DateTime _lastReceivedDataOn = DateTime.now();
   final int _dataTimeOutInMinutes = 2;
 
-  DeviceCommunicator(BluetoothDevice device,String deviceId) {
+  DeviceCommunicator(BluetoothDevice device, String deviceId) {
     _deviceId = deviceId;
     connectedDevice = device;
     ideVersionController = StreamController<String>.broadcast();
@@ -89,22 +87,18 @@ class DeviceCommunicator {
     deviceDataController = StreamController<String>.broadcast();
   }
 
-
   Future<void> connect() async {
     try {
-      
-        await connectedDevice!.connect();
+      await connectedDevice!.connect();
 
-        if (connectedDevice != null && connectedDevice!.isConnected) {
-          // Listen to the connection state changes
-          await onDeviceConnected();
-          await startKeepAlive();
-        } else {
-          setSensorConnectionStatus(SENSOR_STATUS_DISCONNECTED);
-          await reconnect();
-        }
-
-            
+      if (connectedDevice != null && connectedDevice!.isConnected) {
+        // Listen to the connection state changes
+        await onDeviceConnected();
+        await startKeepAlive();
+      } else {
+        setSensorConnectionStatus(SENSOR_STATUS_DISCONNECTED);
+        await reconnect();
+      }
 
       await FlutterBluePlus.startScan(timeout: const Duration(seconds: 5));
     } catch (e) {
@@ -112,20 +106,17 @@ class DeviceCommunicator {
     }
   }
 
-  
-
-  Future<void> onDeviceDisconnected() async{
+  Future<void> onDeviceDisconnected() async {
     setSensorConnectionStatus(SENSOR_STATUS_DISCONNECTED);
-
   }
 
-  Future<void> onDeviceConnected() async{
+  Future<void> onDeviceConnected() async {
     setSensorConnectionStatus(SENSOR_STATUS_CONNECTED);
     _services = await connectedDevice!.discoverServices();
     await startReadingDataFromDevice(_services!);
 
     // This has to be called after startReadingDataFromDevice()
-     _manageSubscription(connectedDevice!.connectionState, (state) async {
+    _manageSubscription(connectedDevice!.connectionState, (state) async {
       if (state == BluetoothConnectionState.disconnected) {
         await onDeviceDisconnected();
         await disconnect();
@@ -133,7 +124,6 @@ class DeviceCommunicator {
         setSensorConnectionStatus(SENSOR_STATUS_CONNECTED);
       }
     });
-
 
     await sendTimestamp();
     await sendHeartBeat();
@@ -145,27 +135,12 @@ class DeviceCommunicator {
     if (ideVersion.isEmpty) {
       await sendGetIDEFirmwareVersion();
     }
-
-  
-  }
-
-   
-
-  Future<void> _requestMtu(int mtuSize) async {
-    if (connectedDevice == null) return;
-
-    try {
-      final requestedMtu = await connectedDevice?.requestMtu(mtuSize);
-      print('Requested MTU size: $requestedMtu');
-    } catch (e) {
-      print('Failed to request MTU size: $e');
-    }
   }
 
   Future<void> reconnect({int maxRetries = 3}) async {
     int retryCount = 0;
 
-    if(!connectedDevice!.isConnected){
+    if (!connectedDevice!.isConnected) {
       while (retryCount < maxRetries) {
         try {
           await connectedDevice!.connect();
@@ -182,21 +157,16 @@ class DeviceCommunicator {
       setSensorConnectionStatus(SENSOR_STATUS_DISCONNECTED);
       print("Failed to reconnect after $maxRetries attempts.");
     }
-    
-
-    
   }
 
   Future<void> startKeepAlive() async {
-    
-    _heartbeatTimer = Timer.periodic(const Duration(seconds: 10), (timer) async {
+    _heartbeatTimer =
+        Timer.periodic(const Duration(seconds: 10), (timer) async {
       Duration difference = DateTime.now().difference(_lastReceivedDataOn);
-      if(difference > Duration(minutes: _dataTimeOutInMinutes)){
-
-        if(sensorStatus != SENSOR_STATUS_UNREACHABLE){
+      if (difference > Duration(minutes: _dataTimeOutInMinutes)) {
+        if (sensorStatus != SENSOR_STATUS_UNREACHABLE) {
           setSensorConnectionStatus(SENSOR_STATUS_UNREACHABLE);
         }
-        
       }
 
       if (connectedDevice != null && connectedDevice!.isConnected) {
@@ -226,11 +196,13 @@ class DeviceCommunicator {
     cancelSubscription();
   }
 
-  Future<void> startReadingDataFromDevice(List<BluetoothService> services) async {
+  Future<void> startReadingDataFromDevice(
+      List<BluetoothService> services) async {
     cancelSubscription();
     for (BluetoothService btService in services) {
       String uuid = btService.uuid.str128;
-      List<BluetoothCharacteristic> characteristicList = btService.characteristics;
+      List<BluetoothCharacteristic> characteristicList =
+          btService.characteristics;
 
       if (GattAttributes.UUID_POSTURE_SENSING_SERVICE == uuid.trim()) {
         for (BluetoothCharacteristic characteristic in characteristicList) {
@@ -238,15 +210,19 @@ class DeviceCommunicator {
 
           if (GattAttributes.UUID_HM10_UART_RX_TX == characterUUID.trim()) {
             try {
-              int uartIndex = GattAttributes.isUartCharacteristic(characteristic.uuid);
+              int uartIndex =
+                  GattAttributes.isUartCharacteristic(characteristic.uuid);
               if (uartIndex >= 0) {
                 UartChar uartChar = GattAttributes.uarts[uartIndex];
                 _service = btService;
                 _uartChar = uartChar;
 
-                _rxCharacteristic = _service!.characteristics.firstWhere((characteristic) => characteristic.uuid.str128 == _uartChar!.rxChar);
+                _rxCharacteristic = _service!.characteristics.firstWhere(
+                    (characteristic) =>
+                        characteristic.uuid.str128 == _uartChar!.rxChar);
 
-                _manageSubscription(_rxCharacteristic!.onValueReceived, (value) async {
+                _manageSubscription(_rxCharacteristic!.onValueReceived,
+                    (value) async {
                   String receivedString = utf8.decode(value);
                   await receiveData(receivedString);
                   // Handle the received value here
@@ -267,13 +243,16 @@ class DeviceCommunicator {
 
           if (GattAttributes.UUID_HM10_UART_TX1 == characterUUID.trim()) {
             try {
-              int uartIndex = GattAttributes.isUartCharacteristic(characteristic.uuid);
+              int uartIndex =
+                  GattAttributes.isUartCharacteristic(characteristic.uuid);
               if (uartIndex >= 0) {
                 UartChar uartChar = GattAttributes.uarts[uartIndex];
                 _service = btService;
                 _uartChar = uartChar;
 
-                _rxCharacteristic = _service!.characteristics.firstWhere((characteristic) => characteristic.uuid.str128 == _uartChar!.rxChar);
+                _rxCharacteristic = _service!.characteristics.firstWhere(
+                    (characteristic) =>
+                        characteristic.uuid.str128 == _uartChar!.rxChar);
                 _manageSubscription(characteristic.onValueReceived, (value) {
                   String receivedString = utf8.decode(value);
                   if (receivedString.isNotEmpty) {
@@ -294,12 +273,16 @@ class DeviceCommunicator {
     }
   }
 
-  Future<void> enableTXNotification(BluetoothService service, UartChar uartChar) async {
-    BluetoothCharacteristic characteristic = service.characteristics.firstWhere((characteristic) => characteristic.uuid.str128 == uartChar.txChar);
+  Future<void> enableTXNotification(
+      BluetoothService service, UartChar uartChar) async {
+    BluetoothCharacteristic characteristic = service.characteristics.firstWhere(
+        (characteristic) => characteristic.uuid.str128 == uartChar.txChar);
     await characteristic.setNotifyValue(true);
 
-    BluetoothDescriptor descriptor =
-        characteristic.descriptors.firstWhere((descriptor) => descriptor.uuid.str128 == GattAttributes.UUID_CLIENT_CHARACTERISTIC_CONFIG.str128);
+    BluetoothDescriptor descriptor = characteristic.descriptors.firstWhere(
+        (descriptor) =>
+            descriptor.uuid.str128 ==
+            GattAttributes.UUID_CLIENT_CHARACTERISTIC_CONFIG.str128);
     await descriptor.write([0x01, 0x00]);
   }
 
@@ -307,7 +290,8 @@ class DeviceCommunicator {
     try {
       final now = DateTime.now().toUtc();
       final milliseconds = now.millisecondsSinceEpoch;
-      final stime = '${milliseconds.toString().substring(0, 10)}.${milliseconds.toString().substring(10, 13)}000';
+      final stime =
+          '${milliseconds.toString().substring(0, 10)}.${milliseconds.toString().substring(10, 13)}000';
       final time = '1:$stime';
       await sendCommand(time);
     } catch (e) {
@@ -379,7 +363,8 @@ class DeviceCommunicator {
       await sendCommand(sendWifiPasswordCommand);
       return Future.value(true);
     } catch (e) {
-      sendNormalErrorMessage('App Exception sendWifiPassword : ${e.toString()}');
+      sendNormalErrorMessage(
+          'App Exception sendWifiPassword : ${e.toString()}');
       return Future.value(false);
     }
   }
@@ -390,7 +375,8 @@ class DeviceCommunicator {
       await sendCommand(useSavedWifiPasswordCommand);
       return Future.value(true);
     } catch (e) {
-      sendNormalErrorMessage('App Exception sendUseSavedWifiPasswordCommand : ${e.toString()}');
+      sendNormalErrorMessage(
+          'App Exception sendUseSavedWifiPasswordCommand : ${e.toString()}');
       return Future.value(false);
     }
   }
@@ -401,7 +387,8 @@ class DeviceCommunicator {
       await sendCommand(startRecordingFFTCommand);
       return Future.value(true);
     } catch (e) {
-      sendNormalErrorMessage('App Exception sendStartRecordingFFTCommand : ${e.toString()}');
+      sendNormalErrorMessage(
+          'App Exception sendStartRecordingFFTCommand : ${e.toString()}');
       return Future.value(false);
     }
   }
@@ -412,12 +399,11 @@ class DeviceCommunicator {
       await sendCommand(stopRecordingFFTCommand);
       return Future.value(true);
     } catch (e) {
-      sendNormalErrorMessage('App Exception sendStopRecordingFFTCommand : ${e.toString()}');
+      sendNormalErrorMessage(
+          'App Exception sendStopRecordingFFTCommand : ${e.toString()}');
       return Future.value(false);
     }
   }
-
-  
 
   Future<bool> sendNoiseOffsetCommand(String offset) async {
     try {
@@ -425,7 +411,8 @@ class DeviceCommunicator {
       await sendCommand(sendOffsetCmd);
       return Future.value(true);
     } catch (e) {
-      sendNormalErrorMessage('App Exception sendNoiseOffsetCommand : ${e.toString()}');
+      sendNormalErrorMessage(
+          'App Exception sendNoiseOffsetCommand : ${e.toString()}');
       return Future.value(false);
     }
   }
@@ -436,18 +423,21 @@ class DeviceCommunicator {
       await sendCommand(sendOffsetCmd);
       return Future.value(true);
     } catch (e) {
-      sendNormalErrorMessage('App Exception sendTemperatureOffsetCommand : ${e.toString()}');
+      sendNormalErrorMessage(
+          'App Exception sendTemperatureOffsetCommand : ${e.toString()}');
       return Future.value(false);
     }
   }
 
-  Future<bool> configureWifiCredentials(Map<String, dynamic> requestObject) async {
+  Future<bool> configureWifiCredentials(
+      Map<String, dynamic> requestObject) async {
     try {
       String jsonString = jsonEncode(requestObject);
       await sendJsonMessage(jsonString);
       return Future.value(true);
     } catch (e) {
-      sendNormalErrorMessage('App Exception configureWifiCredentials : ${e.toString()}');
+      sendNormalErrorMessage(
+          'App Exception configureWifiCredentials : ${e.toString()}');
       return Future.value(false);
     }
   }
@@ -481,23 +471,14 @@ class DeviceCommunicator {
     await _processBuffer();
   }
 
-// Add data to the buffer
-  void _addToBuffer(String data) {
-    try {
-      _buffer += data;
-      print("Buffer value: $_buffer, data:$data");
-    } catch (e) {
-      print(e.toString());
-    }
-  }
-
 // Process the buffer to extract complete values
   Future<void> _processBuffer() async {
     while (_buffer.contains(';')) {
       int semicolonIndex = _buffer.indexOf(';');
       String value = _buffer.substring(0, semicolonIndex);
       _dataQueue.add(value);
-      _buffer = _buffer.substring(semicolonIndex + 1); // Remove processed data from the buffer
+      _buffer = _buffer.substring(
+          semicolonIndex + 1); // Remove processed data from the buffer
       print("123 Processed value: $value");
       print("123 Remaining buffer: $_buffer");
     }
@@ -514,42 +495,59 @@ class DeviceCommunicator {
 
 // Placeholder for processing the value
   Future<void> _processValue(String value) async {
-    List<int> filteredValue = value.runes.where((element) => element != 0).toList();
+    List<int> filteredValue =
+        value.runes.where((element) => element != 0).toList();
     String processedValue = String.fromCharCodes(filteredValue);
 
     dev.log('Processingf value $processedValue');
     if (processedValue.contains(IDE_VERSION_PREFIX)) {
-      ideVersionController
-          .add(processedValue.substring(processedValue.indexOf(IDE_VERSION_PREFIX) + IDE_VERSION_PREFIX.length, processedValue.length));
-    } else if (processedValue.contains(WIFI_STATUS_PREFIX) && !processedValue.contains(WIFI_MAC_ADDRESS_PREFIX)) {
-      wifiStatusController
-          .add(processedValue.substring(processedValue.indexOf(WIFI_STATUS_PREFIX) + WIFI_STATUS_PREFIX.length, processedValue.length));
+      ideVersionController.add(processedValue.substring(
+          processedValue.indexOf(IDE_VERSION_PREFIX) +
+              IDE_VERSION_PREFIX.length,
+          processedValue.length));
+    } else if (processedValue.contains(WIFI_STATUS_PREFIX) &&
+        !processedValue.contains(WIFI_MAC_ADDRESS_PREFIX)) {
+      wifiStatusController.add(processedValue.substring(
+          processedValue.indexOf(WIFI_STATUS_PREFIX) +
+              WIFI_STATUS_PREFIX.length,
+          processedValue.length));
     } else if (processedValue.contains(MODBUS_STATUS_PREFIX)) {
-      modbusStatusController
-          .add(processedValue.substring(processedValue.indexOf(MODBUS_STATUS_PREFIX) + MODBUS_STATUS_PREFIX.length, processedValue.length));
+      modbusStatusController.add(processedValue.substring(
+          processedValue.indexOf(MODBUS_STATUS_PREFIX) +
+              MODBUS_STATUS_PREFIX.length,
+          processedValue.length));
     } else if (processedValue.contains(MQTT_STATUS_PREFIX)) {
-      dataStreamingStatusController
-          .add(processedValue.substring(processedValue.indexOf(MQTT_STATUS_PREFIX) + MQTT_STATUS_PREFIX.length, processedValue.length));
+      dataStreamingStatusController.add(processedValue.substring(
+          processedValue.indexOf(MQTT_STATUS_PREFIX) +
+              MQTT_STATUS_PREFIX.length,
+          processedValue.length));
     } else if (processedValue.contains(WIFI_MAC_ADDRESS_PREFIX)) {
-      wifiMacAddressController
-          .add(processedValue.substring(processedValue.indexOf(WIFI_MAC_ADDRESS_PREFIX) + WIFI_MAC_ADDRESS_PREFIX.length, processedValue.length));
+      wifiMacAddressController.add(processedValue.substring(
+          processedValue.indexOf(WIFI_MAC_ADDRESS_PREFIX) +
+              WIFI_MAC_ADDRESS_PREFIX.length,
+          processedValue.length));
     } else if (processedValue.contains(RSSI_PREFIX)) {
-      rssiController.add(processedValue.substring(processedValue.indexOf(RSSI_PREFIX) + RSSI_PREFIX.length, processedValue.length));
+      rssiController.add(processedValue.substring(
+          processedValue.indexOf(RSSI_PREFIX) + RSSI_PREFIX.length,
+          processedValue.length));
     } else if (processedValue.startsWith(_deviceId)) {
-      dev.log('Processingf value length ${processedValue.substring(processedValue.lastIndexOf(_deviceId)).split(",").length}');
-      int arrayLength = processedValue.substring(processedValue.lastIndexOf(_deviceId)).split(",").length;
+      dev.log(
+          'Processingf value length ${processedValue.substring(processedValue.lastIndexOf(_deviceId)).split(",").length}');
+      int arrayLength = processedValue
+          .substring(processedValue.lastIndexOf(_deviceId))
+          .split(",")
+          .length;
 
       if (arrayLength >= 16) {
         _lastReceivedDataOn = DateTime.now();
         deviceDataController.add(processedValue);
       }
-    }else if(processedValue.length > 15 ){
-        String maskedMacId = "XX:XX${processedValue.substring(5,17)}";
+    } else if (processedValue.length > 15) {
+      String maskedMacId = "XX:XX${processedValue.substring(5, 17)}";
 
-        if(maskedMacId.toLowerCase() == _deviceId.toLowerCase()){
-          deviceDataController.add(processedValue.substring(0,17));
-        }
-
+      if (maskedMacId.toLowerCase() == _deviceId.toLowerCase()) {
+        deviceDataController.add(processedValue.substring(0, 17));
+      }
     }
   }
 
@@ -657,7 +655,7 @@ class DeviceCommunicator {
     _subscriptions.add(subscription);
   }
 
-  void  cancelSubscription() {
+  void cancelSubscription() {
     for (final subscription in _subscriptions) {
       subscription.cancel();
     }
@@ -669,7 +667,5 @@ class DeviceCommunicator {
     await connectedDevice?.disconnect();
     connectedDevice = null;
     cancelSubscription();
-
-    
   }
 }

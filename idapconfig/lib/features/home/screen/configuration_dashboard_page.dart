@@ -14,6 +14,7 @@ import 'package:idap_configuration_app/features/configuration/screen/configure_d
 import 'package:idap_configuration_app/features/plant/screen/map_device_to_location_page.dart';
 import 'package:idap_configuration_app/features/plant/screen/plant_selection_page.dart';
 import 'package:idap_configuration_app/features/profile/widgets/profile_drawer.dart';
+import 'package:idap_configuration_app/localization/app_localizations.dart';
 import 'package:idap_configuration_app/model/auth/user.dart';
 import 'package:idap_configuration_app/model/device.dart';
 import 'package:idap_configuration_app/model/metadata/metadata.dart';
@@ -21,7 +22,6 @@ import 'package:idap_configuration_app/model/monitor/monitoring_location.dart';
 import 'package:idap_configuration_app/platform/bloc/auth/auth_bloc.dart';
 import 'package:idap_configuration_app/platform/screens/qr_code_scanner_page.dart';
 import 'package:idap_configuration_app/util/idap_util.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:platform/platform.dart';
 import 'package:idap_configuration_app/data/repository/plant_repository.dart';
 import 'package:idap_configuration_app/data/data_provider/plant_data_provider.dart';
@@ -246,7 +246,7 @@ class _ConfigurationDashboardPageState extends State<ConfigurationDashboardPage>
       },
       builder: (context, state) {
         _userDetail = context.read<AuthenticationRepository>().getUserDetail();
-        List<Plant> plants = IdapUtil.getPlantsForUser(_userDetail!!);
+        List<Plant> plants = IdapUtil.getPlantsForUser(_userDetail!);
         String initials =
             "${_userDetail!.firstName.isNotEmpty ? _userDetail!.firstName.substring(0, 1) : ""}${_userDetail!.lastName.isNotEmpty ? _userDetail!.lastName.substring(0, 1) : ""}";
         String name = '${_userDetail!.firstName} ${_userDetail!.lastName}';

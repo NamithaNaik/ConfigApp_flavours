@@ -32,22 +32,29 @@ if (flutterVersionName == null) {
 
 android {
     namespace = "com.idragonit.bearingmonitor"
-    signingConfigs {
-        release {
-            storeFile file('/Users/shivakanthrai/Work/IU/Platform/APK/infinite-uptime-keystore.jks')
-            storePassword 'Infinite@uptime'
-            keyAlias 'upload-key'
-            keyPassword 'Infinite@uptime'
-        }
-    }
+    // signingConfigs {
+    //     // release {
+    //     //     storeFile file('/Users/shivakanthrai/Work/IU/Platform/APK/infinite-uptime-keystore.jks')
+    //     //     storePassword 'Infinite@uptime'
+    //     //     keyAlias 'upload-key'
+    //     //     keyPassword 'Infinite@uptime'
+    //     // }
+    // }
 
     compileSdk = 35
     ndkVersion = flutter.ndkVersion
+    kotlinOptions {
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    
+        jvmTarget = "17"
+    
+}
+}
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
-    }
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
 
     defaultConfig {
         applicationId = "com.idragonit.bearingmonitor"
@@ -59,21 +66,34 @@ android {
                 'appAuthRedirectScheme': 'idapnew'
         ]
     }
+flavorDimensions "default"
 
-    buildTypes {
-        release {
-            minifyEnabled true
-            shrinkResources true
-            zipAlignEnabled true
-            debuggable false
-            signingConfig signingConfigs.release
+    productFlavors {
+        uat {
+            dimension "default"
+            applicationIdSuffix ".uat"
+            versionNameSuffix "-uat"
+            resValue "string", "app_name", "IDAP UAT"
         }
+        prod {
+            dimension "default"
+            resValue "string", "app_name", "IDAP"
+        }
+    }
+    buildTypes {
+        // release {
+        //     minifyEnabled true
+        //     shrinkResources true
+        //     zipAlignEnabled true
+        //     debuggable false
+        //     signingConfig signingConfigs.release
+        // }
         debug{
             minifyEnabled false
             shrinkResources false
             zipAlignEnabled false
             debuggable true
-            signingConfig signingConfigs.release
+            // signingConfig signingConfigs.release
         }
     }
 }

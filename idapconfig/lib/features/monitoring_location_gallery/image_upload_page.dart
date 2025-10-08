@@ -1,13 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:idap_configuration_app/data/repository/image_repository.dart';
 import 'package:idap_configuration_app/model/monitor/monitoring_location.dart';
 import 'package:idap_configuration_app/util/idap_util.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as path;
+
 
 class ImageUploadPage extends StatefulWidget {
   final ImageRepository imageRepository;

@@ -27,7 +27,7 @@ class _MonitoringLocationImageGalleryPageState extends State<MonitoringLocationI
   String? _accessToken = "";
   String? _tokenType = "";
   
-  bool _isDeleting = false;
+  bool _isDeleting = false;                                                               
 
   @override
   void initState() {
@@ -103,7 +103,7 @@ class _MonitoringLocationImageGalleryPageState extends State<MonitoringLocationI
         builder: (context) => ImageUploadPage(
           currentCount: _images.length,
           imageRepository: imageRepository,
-          monitoringLocation: widget.monitoringLocation!,
+          monitoringLocation: widget.monitoringLocation,
         ),
       ),
     );
@@ -122,7 +122,7 @@ class _MonitoringLocationImageGalleryPageState extends State<MonitoringLocationI
       MaterialPageRoute(
         builder: (context) => ImageEditPage(
           imageRepository: imageRepository,
-          monitoringLocation: widget.monitoringLocation!,
+          monitoringLocation: widget.monitoringLocation,
           imageItem: imageItem,
           headers: {"Authorization": "$_tokenType $_accessToken"},
         ),

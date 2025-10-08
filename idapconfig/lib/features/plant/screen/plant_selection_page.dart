@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:idap_configuration_app/localization/app_localizations.dart';
 import 'package:idap_configuration_app/model/auth/user.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
 class PlantSelectionPage extends StatefulWidget {
   final List<Plant> plants;

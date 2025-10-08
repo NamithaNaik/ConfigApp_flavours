@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:idap_configuration_app/data/repository/fft_repository.dart';
 import 'package:idap_configuration_app/data/repository/monitoring_location_repository.dart';
 import 'package:idap_configuration_app/features/chart/screen/fft_chart_page.dart';
@@ -59,7 +60,14 @@ class ConfigureDevicePage extends StatefulWidget {
 }
 
 class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
-  static const List<String> velocityFeatureCodes = ["0002", "0003", "0004", "fftVelocityX", "fftVelocityY", "fftVelocityZ"];
+  static const List<String> velocityFeatureCodes = [
+    "0002",
+    "0003",
+    "0004",
+    "fftVelocityX",
+    "fftVelocityY",
+    "fftVelocityZ"
+  ];
   static const List<String> temperatureFeatureCodes = ["0005"];
   static const List<String> accelerationFeatureCodes = ["0001", "TA"];
 
@@ -91,7 +99,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
   late Map<String, List<FlSpot>> featureData;
   Map<String, List<IdeFeature>> featureMap = {};
   Map<String, IdeFeature> lastFeature = {};
-  
+
   double operationalThreshold = 4.0;
   double idleThreshold = 2.0;
   double cautionThreshold = 3.0;
@@ -130,11 +138,13 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
   void initState() {
     super.initState();
 
-    //Avoids screen from locking
     _getFeatures();
-    _deviceCommunicator = DeviceCommunicator(widget.device,widget.deviceIdentifier);
+    _getLocation();
+    _deviceCommunicator =
+        DeviceCommunicator(widget.device, widget.deviceIdentifier);
 
-    ideVersionSubscription = _deviceCommunicator.ideVersionController.stream.listen((data) {
+    ideVersionSubscription =
+        _deviceCommunicator.ideVersionController.stream.listen((data) {
       if (data.split(".").length == 3) {
         _isDeviceConnected = true;
         ideVersion = data;
@@ -143,7 +153,8 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
       }
     });
 
-    wifiMacAddressSubscription = _deviceCommunicator.wifiMacAddressController.stream.listen((data) {
+    wifiMacAddressSubscription =
+        _deviceCommunicator.wifiMacAddressController.stream.listen((data) {
       if (data.split(":").length == 6) {
         bleWifiMacAddress = data;
 
@@ -152,7 +163,9 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
       }
     });
 
-    sensorConnectedStatusSubscription = _deviceCommunicator.sensorConnectedStatusController.stream.listen((data) {
+    sensorConnectedStatusSubscription = _deviceCommunicator
+        .sensorConnectedStatusController.stream
+        .listen((data) {
       if (data.toLowerCase().contains(STATUS_CONNECTED.toLowerCase())) {
         setState(() {
           sensorConnectedStatus = STATUS_CONNECTED;
@@ -166,7 +179,8 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
         });
       }
 
-      if (data.toLowerCase().contains(DeviceCommunicator.SENSOR_STATUS_UNREACHABLE.toLowerCase())) {
+      if (data.toLowerCase().contains(
+          DeviceCommunicator.SENSOR_STATUS_UNREACHABLE.toLowerCase())) {
         setState(() {
           _popPageForDeviceNotReachable = true;
           _onWillPop();
@@ -174,7 +188,8 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
       }
     });
 
-    wifiStatusStatusSubscription = _deviceCommunicator.wifiStatusController.stream.listen((data) {
+    wifiStatusStatusSubscription =
+        _deviceCommunicator.wifiStatusController.stream.listen((data) {
       if (data.toLowerCase().contains(STATUS_CONNECTED.toLowerCase())) {
         setState(() {
           wifiStatus = STATUS_CONNECTED;
@@ -197,7 +212,8 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
       }
     });
 
-    dataStreamingSubscription = _deviceCommunicator.dataStreamingStatusController.stream.listen((data) {
+    dataStreamingSubscription =
+        _deviceCommunicator.dataStreamingStatusController.stream.listen((data) {
       if (data.toLowerCase().contains(STATUS_CONNECTED.toLowerCase())) {
         setState(() {
           dataStreamingStatus = STATUS_CONNECTED;
@@ -211,7 +227,8 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
       }
     });
 
-    modbusStatusSubscription = _deviceCommunicator.modbusStatusController.stream.listen((data) {
+    modbusStatusSubscription =
+        _deviceCommunicator.modbusStatusController.stream.listen((data) {
       if (data.toLowerCase().contains(STATUS_CONNECTED.toLowerCase())) {
         setState(() {
           modbusStatus = STATUS_CONNECTED;
@@ -225,7 +242,8 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
       }
     });
 
-    deviceDataSubscription = _deviceCommunicator.deviceDataController.stream.listen((data) {
+    deviceDataSubscription =
+        _deviceCommunicator.deviceDataController.stream.listen((data) {
       String deviceStatus = data.split(",")[1];
       String? status;
       if (deviceStatus == DeviceCommunicator.IDE_STATUS_IDLE) {
@@ -248,6 +266,49 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
     });
 
     _initiateConnection();
+  }
+
+  Future<void> handleLocationPermission() async {
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      await Geolocator.openLocationSettings();
+      return;
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        throw Exception('Location permission denied');
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      throw Exception(
+        'Location permission permanently denied. Go to settings.',
+      );
+    }
+  }
+
+  Future<void> _getLocation() async {
+    try {
+      await handleLocationPermission(); // your own permission logic
+
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
+      print(
+          'Location: ${position.latitude}, ${position.longitude}, Altitude: ${position.altitude}');
+
+      final lat = position.latitude;
+      final lon = position.longitude;
+
+      // Use lat and lon here as needed (save, send, etc.)
+    } catch (e) {
+      print('Error getting location: $e');
+    }
   }
 
   Future<void> _processSerialDataValue(String value) async {
@@ -315,13 +376,22 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
   }
 
   Future<void> _getFeatures() async {
-    linesOfResolution = widget.monitoringLocation.monitorSpecsJSON?.spectralMonitoring?.linesOfResolution.toString() ?? "-";
-    maximumFrequency = widget.monitoringLocation.monitorSpecsJSON?.spectralMonitoring?.maximumFrequency.toString() ?? "-";
+    linesOfResolution = widget.monitoringLocation.monitorSpecsJSON
+            ?.spectralMonitoring?.linesOfResolution
+            .toString() ??
+        "-";
+    maximumFrequency = widget.monitoringLocation.monitorSpecsJSON
+            ?.spectralMonitoring?.maximumFrequency
+            .toString() ??
+        "-";
 
-    _monitoringLocationFeatures = await widget.monitoringLocationRepository.fetchFeatureListByMonitorLocation(widget.monitoringLocation.id!);
+    _monitoringLocationFeatures = await widget.monitoringLocationRepository
+        .fetchFeatureListByMonitorLocation(widget.monitoringLocation.id!);
 
-    _basicFeatures = _monitoringLocationFeatures.where((monitoringLocationFeatures) {
-      return !monitoringLocationFeatures.featureDetail!.displayName!.startsWith(ConfigureDevicePage.FEATURE_SHOCKWAVE);
+    _basicFeatures =
+        _monitoringLocationFeatures.where((monitoringLocationFeatures) {
+      return !monitoringLocationFeatures.featureDetail!.displayName!
+          .startsWith(ConfigureDevicePage.FEATURE_SHOCKWAVE);
     }).toList();
 
     _selectedFeature = _basicFeatures[0];
@@ -354,7 +424,6 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
   }
 
   Future<void> _fetchFFTData() async {
-
     setState(() {
       _fetchingFFTData = true;
     });
@@ -364,8 +433,11 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
     FftRepository fftRepository = context.read<FftRepository>();
 
     try {
-      FFTData fftData = await fftRepository.getFFTData(featureCode.substring(featureCode.length - 1).toUpperCase(), featureDisplayName,
-          int.parse(widget.monitoringLocation.id.toString()), widget.deviceIdentifier);
+      FFTData fftData = await fftRepository.getFFTData(
+          featureCode.substring(featureCode.length - 1).toUpperCase(),
+          featureDisplayName,
+          int.parse(widget.monitoringLocation.id.toString()),
+          widget.deviceIdentifier);
       har_freq = [-1];
       har_value = [-1];
       sub_har_freq = [-1];
@@ -376,16 +448,22 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
       List<double> data = [];
       fftChartData = [];
 
-      fundamentalFrequency = fftData.data.basicInfo.fundamentalFrequency.toString();
+      fundamentalFrequency =
+          fftData.data.basicInfo.fundamentalFrequency.toString();
 
-      if (featureDisplayName.toLowerCase().contains("Time Waveform".toLowerCase())) {
+      if (featureDisplayName
+          .toLowerCase()
+          .contains("Time Waveform".toLowerCase())) {
         data = fftData.data.cleanRawData;
         RawDataStatistics rawDataStatistics = fftData.data.rawDataStatistics;
         showValues =
             "RMS: ${rawDataStatistics.RMS} MAX: ${rawDataStatistics.max} MIN: ${rawDataStatistics.mean} Median:${rawDataStatistics.median} Mode:${rawDataStatistics.mode} Std Dev:${rawDataStatistics.stddev} Mean:${rawDataStatistics.mean}";
-      } else if (featureDisplayName.toLowerCase().contains("Velocity".toLowerCase())) {
+      } else if (featureDisplayName
+          .toLowerCase()
+          .contains("Velocity".toLowerCase())) {
         data = fftData.data.velocityFFTData;
-        VelocityFFTAnnotations velocityFFTAnnotations = fftData.data.velocityFFTAnnotations;
+        VelocityFFTAnnotations velocityFFTAnnotations =
+            fftData.data.velocityFFTAnnotations;
         quality = velocityFFTAnnotations.quality;
         showValues = "VRMS: ${velocityFFTAnnotations.VRMS}";
 
@@ -407,7 +485,9 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
           if (velocityFFTAnnotations.subharmonics.isNotEmpty) {
             sub_har_freq = [];
             sub_har_value = [];
-            for (int i = 0; i < velocityFFTAnnotations.subharmonics.length; i++) {
+            for (int i = 0;
+                i < velocityFFTAnnotations.subharmonics.length;
+                i++) {
               List<dynamic> values = velocityFFTAnnotations.subharmonics[i];
               sub_har_freq.add(values[0]);
               sub_har_value.add(values[1]);
@@ -417,7 +497,9 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
           if (velocityFFTAnnotations.interharmonics.isNotEmpty) {
             inter_har_freq = [];
             inter_har_value = [];
-            for (int i = 0; i < velocityFFTAnnotations.interharmonics.length; i++) {
+            for (int i = 0;
+                i < velocityFFTAnnotations.interharmonics.length;
+                i++) {
               List<dynamic> values = velocityFFTAnnotations.interharmonics[i];
               inter_har_freq.add(values[0]);
               inter_har_value.add(values[1]);
@@ -426,13 +508,16 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
         }
       } else {
         data = fftData.data.accelerationFFTData;
-        AccelerationFFTAnnotations accelerationFFTAnnotations = fftData.data.accelerationFFTAnnotations;
+        AccelerationFFTAnnotations accelerationFFTAnnotations =
+            fftData.data.accelerationFFTAnnotations;
         quality = accelerationFFTAnnotations.quality;
         showValues = "ARMS: ${accelerationFFTAnnotations.ARMS}";
 
         if (quality.toLowerCase() != "UnAnnotable".toLowerCase()) {
           if (accelerationFFTAnnotations.harmonics.isNotEmpty) {
-            for (int i = 0; i < accelerationFFTAnnotations.harmonics.length; i++) {
+            for (int i = 0;
+                i < accelerationFFTAnnotations.harmonics.length;
+                i++) {
               List<dynamic> values = accelerationFFTAnnotations.harmonics[i];
               har_freq[i] = values[0];
               har_value[i] = values[1];
@@ -440,7 +525,9 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
           }
 
           if (accelerationFFTAnnotations.subharmonics.isNotEmpty) {
-            for (int i = 0; i < accelerationFFTAnnotations.subharmonics.length; i++) {
+            for (int i = 0;
+                i < accelerationFFTAnnotations.subharmonics.length;
+                i++) {
               List<dynamic> values = accelerationFFTAnnotations.subharmonics[i];
               sub_har_freq[i] = values[0];
               sub_har_value[i] = values[1];
@@ -448,8 +535,11 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
           }
 
           if (accelerationFFTAnnotations.interharmonics.isNotEmpty) {
-            for (int i = 0; i < accelerationFFTAnnotations.interharmonics.length; i++) {
-              List<dynamic> values = accelerationFFTAnnotations.interharmonics[i];
+            for (int i = 0;
+                i < accelerationFFTAnnotations.interharmonics.length;
+                i++) {
+              List<dynamic> values =
+                  accelerationFFTAnnotations.interharmonics[i];
               inter_har_freq[i] = values[0];
               inter_har_value[i] = values[1];
             }
@@ -459,7 +549,8 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
 
       frequencyVector = fftData.data.frequencyVector;
 
-      if (featureDisplayName.contains("FFT Acceleration") || featureDisplayName.contains("FFT Velocity")) {
+      if (featureDisplayName.contains("FFT Acceleration") ||
+          featureDisplayName.contains("FFT Velocity")) {
         for (int i = 0; i < data.length; i++) {
           fftChartData.add(FlSpot(frequencyVector[i], data[i]));
         }
@@ -505,72 +596,88 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
 
       if (result != null) {
         await _deviceCommunicator.configureWifiCredentials(result);
-        showCustomSnackBar(context, "Wifi details have been sent to the device", SnackBarType.success);
+        showCustomSnackBar(context, "Wifi details have been sent to the device",
+            SnackBarType.success);
       }
     } else {
-      showCustomSnackBar(context, "Wait For Device To Be Connected", SnackBarType.info);
+      showCustomSnackBar(
+          context, "Wait For Device To Be Connected", SnackBarType.info);
     }
   }
 
   void _enableWifi(BuildContext context) async {
     if (_isDeviceConnected) {
       await _deviceCommunicator.sendUseSavedWifiPasswordCommand();
-      showCustomSnackBar(context, "Message sent to the device", SnackBarType.success);
+      showCustomSnackBar(
+          context, "Message sent to the device", SnackBarType.success);
     } else {
-      showCustomSnackBar(context, "Wait For Device To Be Connected", SnackBarType.info);
+      showCustomSnackBar(
+          context, "Wait For Device To Be Connected", SnackBarType.info);
     }
   }
 
   void _disableWifi(BuildContext context) async {
     if (_isDeviceConnected) {
       await _deviceCommunicator.disableWifi();
-      showCustomSnackBar(context, "Message sent to the device", SnackBarType.success);
+      showCustomSnackBar(
+          context, "Message sent to the device", SnackBarType.success);
     } else {
-      showCustomSnackBar(context, "Wait For Device To Be Connected", SnackBarType.info);
+      showCustomSnackBar(
+          context, "Wait For Device To Be Connected", SnackBarType.info);
     }
   }
 
   void _startRecordingFFT(BuildContext context) async {
     if (_isDeviceConnected) {
       await _deviceCommunicator.sendStartRecordingFFTCommand();
-      showCustomSnackBar(context, "Message sent to the device", SnackBarType.success);
+      showCustomSnackBar(
+          context, "Message sent to the device", SnackBarType.success);
     } else {
-      showCustomSnackBar(context, "Wait For Device To Be Connected", SnackBarType.info);
+      showCustomSnackBar(
+          context, "Wait For Device To Be Connected", SnackBarType.info);
     }
   }
 
   void _stopRecordingFFT(BuildContext context) async {
     if (_isDeviceConnected) {
       await _deviceCommunicator.sendStopRecordingFFTCommand();
-      showCustomSnackBar(context, "Message sent to the device", SnackBarType.success);
+      showCustomSnackBar(
+          context, "Message sent to the device", SnackBarType.success);
     } else {
-      showCustomSnackBar(context, "Wait For Device To Be Connected", SnackBarType.info);
+      showCustomSnackBar(
+          context, "Wait For Device To Be Connected", SnackBarType.info);
     }
   }
 
   void _rebootIDE(BuildContext context) async {
     if (_isDeviceConnected) {
       await _deviceCommunicator.rebootIDE();
-      showCustomSnackBar(context, "Message sent to the device", SnackBarType.success);
+      showCustomSnackBar(
+          context, "Message sent to the device", SnackBarType.success);
       await _deviceCommunicator.disconnect();
-      await Future.delayed(const Duration(seconds: 15)); // Adjust delay based on your device's reboot time
+      await Future.delayed(const Duration(
+          seconds: 15)); // Adjust delay based on your device's reboot time
       await _deviceCommunicator.connect();
     } else {
-      showCustomSnackBar(context, "Wait For Device To Be Connected", SnackBarType.info);
+      showCustomSnackBar(
+          context, "Wait For Device To Be Connected", SnackBarType.info);
     }
   }
 
-  void _sendModbusConfigurations(BuildContext context, String? configurations) async {
+  void _sendModbusConfigurations(
+      BuildContext context, String? configurations) async {
     if (configurations != null && configurations.isNotEmpty) {
       await _deviceCommunicator.sendJsonMessage(configurations);
-      
-      await LocalStore.setAny(ModbusConfgurationPage.MODBUS_CONFIGURATION_KEY, configurations);
-      showCustomSnackBar(context, "Modbus configuration sent to the device", SnackBarType.success);
+
+      await LocalStore.setAny(
+          ModbusConfgurationPage.MODBUS_CONFIGURATION_KEY, configurations);
+      showCustomSnackBar(context, "Modbus configuration sent to the device",
+          SnackBarType.success);
     }
   }
 
   void _viewData() async {
-     await Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
           builder: (context) => FftChartPage(
@@ -594,7 +701,8 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
         },
       );
     } else {
-      showCustomSnackBar(context, "Wait For Device To Be Connected", SnackBarType.info);
+      showCustomSnackBar(
+          context, "Wait For Device To Be Connected", SnackBarType.info);
     }
   }
 
@@ -635,7 +743,8 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                             deviceIdentifier: widget.deviceIdentifier,
                             deviceCommunicator: _deviceCommunicator,
                           ),
-                          (context, data) => _sendModbusConfigurations(context, data));
+                          (context, data) =>
+                              _sendModbusConfigurations(context, data));
                     },
                   ),
                   ListTile(
@@ -648,8 +757,12 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                               deviceCommunicator: _deviceCommunicator,
                               ideVersion: ideVersion,
                               isPageUnlocked: _isPasswordUnlocked,
-                              passwordUnlocked: () => _isPasswordUnlocked = true),
-                          (context, data) => showCustomSnackBar(context, "Command Sent To The Device", SnackBarType.success));
+                              passwordUnlocked: () =>
+                                  _isPasswordUnlocked = true),
+                          (context, data) => showCustomSnackBar(
+                              context,
+                              "Command Sent To The Device",
+                              SnackBarType.success));
                     },
                   ),
                   ListTile(
@@ -657,8 +770,14 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                     title: const Text('Update Server Configurations'),
                     onTap: () {
                       Navigator.pop(context, true);
-                      _navigateToPage(UpdateServerConfigPage(deviceCommunicator: _deviceCommunicator, ideVersion: ideVersion),
-                          (context, data) => showCustomSnackBar(context, "Command Sent To The Device", SnackBarType.success));
+                      _navigateToPage(
+                          UpdateServerConfigPage(
+                              deviceCommunicator: _deviceCommunicator,
+                              ideVersion: ideVersion),
+                          (context, data) => showCustomSnackBar(
+                              context,
+                              "Command Sent To The Device",
+                              SnackBarType.success));
                     },
                   ),
                   ListTile(
@@ -670,8 +789,12 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                           DeviceConfigurationPage(
                               deviceCommunicator: _deviceCommunicator,
                               isPageUnlocked: _isPasswordUnlocked,
-                              passwordUnlocked: () => _isPasswordUnlocked = true),
-                          (context, data) => showCustomSnackBar(context, "Command Sent To The Device", SnackBarType.success));
+                              passwordUnlocked: () =>
+                                  _isPasswordUnlocked = true),
+                          (context, data) => showCustomSnackBar(
+                              context,
+                              "Command Sent To The Device",
+                              SnackBarType.success));
                     },
                   ),
                   ListTile(
@@ -680,7 +803,9 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                     onTap: () {
                       Navigator.pop(context);
                       _navigateToPage(
-                         MonitoringLocationImageGalleryPage(monitoringLocation: widget.monitoringLocation),(context, data) =>{});
+                          MonitoringLocationImageGalleryPage(
+                              monitoringLocation: widget.monitoringLocation),
+                          (context, data) => {});
                     },
                   )
                 ],
@@ -692,7 +817,8 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
     );
   }
 
-  Future<void> _navigateToPage(Widget page, void Function(BuildContext context, dynamic)? callback) async {
+  Future<void> _navigateToPage(Widget page,
+      void Function(BuildContext context, dynamic)? callback) async {
     final value = await Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => page),
     );
@@ -718,10 +844,19 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
     if (_selectedFeature != null &&
         featureData.containsKey(_selectedFeature?.featureDetail!.featureCode) &&
         featureData[_selectedFeature?.featureDetail!.featureCode]!.length > 0) {
-      double? minValueLocal = featureData[_selectedFeature?.featureDetail!.featureCode]?.reduce((a, b) => a.y < b.y ? a : b).y;
-      double? maxValueLocal = featureData[_selectedFeature?.featureDetail!.featureCode]?.reduce((a, b) => a.y > b.y ? a : b).y;
-      double averageValueLocal = featureData[_selectedFeature?.featureDetail!.featureCode]!.map((spot) => spot.y).reduce((a, b) => a + b) /
-          featureData[_selectedFeature?.featureDetail!.featureCode]!.length;
+      double? minValueLocal =
+          featureData[_selectedFeature?.featureDetail!.featureCode]
+              ?.reduce((a, b) => a.y < b.y ? a : b)
+              .y;
+      double? maxValueLocal =
+          featureData[_selectedFeature?.featureDetail!.featureCode]
+              ?.reduce((a, b) => a.y > b.y ? a : b)
+              .y;
+      double averageValueLocal =
+          featureData[_selectedFeature?.featureDetail!.featureCode]!
+                  .map((spot) => spot.y)
+                  .reduce((a, b) => a + b) /
+              featureData[_selectedFeature?.featureDetail!.featureCode]!.length;
 
       minValue = minValueLocal!.toStringAsFixed(4);
       maxValue = maxValueLocal!.toStringAsFixed(4);
@@ -772,23 +907,33 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                         SizedBox(
                           width: double.infinity, // Y
                           child: Padding(
-                            padding: const EdgeInsets.only(left: 16.0,right:16.0),
+                            padding:
+                                const EdgeInsets.only(left: 16.0, right: 16.0),
                             child: DropdownButton<String>(
                               isExpanded: true,
-                              value: _selectedFeature?.featureDetail?.featureCode,
-                              items: _basicFeatures.map((MonitorLocationFeature feature) {
+                              value:
+                                  _selectedFeature?.featureDetail?.featureCode,
+                              items: _basicFeatures
+                                  .map((MonitorLocationFeature feature) {
                                 return DropdownMenuItem<String>(
                                   value: feature.featureDetail!.featureCode,
-                                  child: Text('${feature.featureDetail!.displayName} (${feature.featureDetail!.unitAbbreviation})',
-                                  style: TextStyle(fontSize: 14),
+                                  child: Text(
+                                    '${feature.featureDetail!.displayName} (${feature.featureDetail!.unitAbbreviation})',
+                                    style: TextStyle(fontSize: 14),
                                   ),
                                 );
                               }).toList(),
                               onChanged: (String? newValue) {
                                 setState(() {
-                                  _selectedFeature = _basicFeatures.where((feature) => feature.featureDetail!.featureCode == newValue).first;
-                                                
-                                  if (_basicFeatures.indexOf(_selectedFeature!) > 5) {
+                                  _selectedFeature = _basicFeatures
+                                      .where((feature) =>
+                                          feature.featureDetail!.featureCode ==
+                                          newValue)
+                                      .first;
+
+                                  if (_basicFeatures
+                                          .indexOf(_selectedFeature!) >
+                                      5) {
                                     _fetchFFTData();
                                   } else {
                                     _showFFT = false;
@@ -806,15 +951,24 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                             child: _showFFT || _fetchingFFTData
                                 ? _noFFTData || _fetchingFFTData
                                     ? Container(
-                                        decoration: BoxDecoration(border: Border.all(color: Colors.black)),
-                                        child:  Center(
-                                          child: _fetchingFFTData ?  const SpinKitChasingDots(color: Color.fromRGBO(28, 32, 36, 1),) : const Text("No Data"),
+                                        decoration: BoxDecoration(
+                                            border: Border.all(
+                                                color: Colors.black)),
+                                        child: Center(
+                                          child: _fetchingFFTData
+                                              ? const SpinKitChasingDots(
+                                                  color: Color.fromRGBO(
+                                                      28, 32, 36, 1),
+                                                )
+                                              : const Text("No Data"),
                                         ),
                                       )
                                     : FftChart(
                                         values: fftChartData,
-                                        name: _selectedFeature!.featureDetail!.displayName!,
-                                        fundamentalFreq: double.parse(fundamentalFrequency),
+                                        name: _selectedFeature!
+                                            .featureDetail!.displayName!,
+                                        fundamentalFreq:
+                                            double.parse(fundamentalFrequency),
                                         harmonicFreq: har_freq,
                                         harmonicVal: har_value,
                                         subHarmonicFreq: sub_har_freq,
@@ -826,16 +980,18 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                                         info: showValues,
                                       )
                                 : Padding(
-                                  padding: const EdgeInsets.all(8.0),
-                                  child: LineChart(
+                                    padding: const EdgeInsets.all(8.0),
+                                    child: LineChart(
                                       LineChartData(
                                         gridData: const FlGridData(show: false),
                                         titlesData: FlTitlesData(
                                           bottomTitles: AxisTitles(
                                             sideTitles: SideTitles(
-                                              showTitles: false, // Show labels only at the bottom
+                                              showTitles:
+                                                  false, // Show labels only at the bottom
                                               reservedSize: 32,
-                                              interval: 5, // Adjust the interval for better spacing
+                                              interval:
+                                                  5, // Adjust the interval for better spacing
                                               getTitlesWidget: (value, meta) {
                                                 return Text(
                                                   value.toInt().toString(),
@@ -849,11 +1005,19 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                                           ),
                                           leftTitles: AxisTitles(
                                             sideTitles: SideTitles(
-                                              showTitles: false, // Show labels only on the left
+                                              showTitles:
+                                                  false, // Show labels only on the left
                                               reservedSize: 40,
-                                              interval: _selectedFeature != null && _selectedFeature?.caution != null
-                                                  ? _selectedFeature!.caution! > 0
-                                                      ? _selectedFeature!.caution! / 10
+                                              interval: _selectedFeature !=
+                                                          null &&
+                                                      _selectedFeature
+                                                              ?.caution !=
+                                                          null
+                                                  ? _selectedFeature!.caution! >
+                                                          0
+                                                      ? _selectedFeature!
+                                                              .caution! /
+                                                          10
                                                       : 30
                                                   : 30, // Adjust the interval for better spacing
                                               getTitlesWidget: (value, meta) {
@@ -871,13 +1035,15 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                                             sideTitles: SideTitles(
                                               showTitles: true,
                                               reservedSize: 20,
-                                              getTitlesWidget: (value, meta) => const Text(""),
+                                              getTitlesWidget: (value, meta) =>
+                                                  const Text(""),
                                               // Hide labels on the right
                                             ),
                                           ),
                                           topTitles: const AxisTitles(
                                             sideTitles: SideTitles(
-                                              showTitles: false, // Hide labels on the top
+                                              showTitles:
+                                                  false, // Hide labels on the top
                                             ),
                                           ),
                                         ),
@@ -892,91 +1058,170 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                                         minY: 0,
                                         lineBarsData: [
                                           LineChartBarData(
-                                            spots: _selectedFeature?.featureDetail!.featureCode != null
-                                                ? featureData[_selectedFeature?.featureDetail!.featureCode] ?? []
+                                            spots: _selectedFeature
+                                                        ?.featureDetail!
+                                                        .featureCode !=
+                                                    null
+                                                ? featureData[_selectedFeature
+                                                        ?.featureDetail!
+                                                        .featureCode] ??
+                                                    []
                                                 : [],
                                             isCurved: true,
                                             color: Colors.blue,
                                             barWidth: 4,
-                                            belowBarData: BarAreaData(show: true),
-                                            dotData: const FlDotData(show: true),
+                                            belowBarData:
+                                                BarAreaData(show: true),
+                                            dotData:
+                                                const FlDotData(show: true),
                                           ),
                                           LineChartBarData(
-                                            spots: [FlSpot(0, _selectedFeature?.operational ?? 0), FlSpot(30, _selectedFeature?.operational ?? 0)],
+                                            spots: [
+                                              FlSpot(
+                                                  0,
+                                                  _selectedFeature
+                                                          ?.operational ??
+                                                      0),
+                                              FlSpot(
+                                                  30,
+                                                  _selectedFeature
+                                                          ?.operational ??
+                                                      0)
+                                            ],
                                             isCurved: false,
-                                            color: const Color.fromRGBO(255, 192, 0, 1),
+                                            color: const Color.fromRGBO(
+                                                255, 192, 0, 1),
                                             barWidth: 2,
-                                            belowBarData: BarAreaData(show: false),
-                                            dotData: const FlDotData(show: false),
+                                            belowBarData:
+                                                BarAreaData(show: false),
+                                            dotData:
+                                                const FlDotData(show: false),
                                           ),
                                           LineChartBarData(
-                                            spots: [FlSpot(0, _selectedFeature?.idle ?? 0), FlSpot(30, _selectedFeature?.idle ?? 0)],
+                                            spots: [
+                                              FlSpot(0,
+                                                  _selectedFeature?.idle ?? 0),
+                                              FlSpot(30,
+                                                  _selectedFeature?.idle ?? 0)
+                                            ],
                                             isCurved: false,
-                                            color: const Color.fromRGBO(0, 176, 80, 1),
+                                            color: const Color.fromRGBO(
+                                                0, 176, 80, 1),
                                             barWidth: 2,
-                                            belowBarData: BarAreaData(show: false),
-                                            dotData: const FlDotData(show: false),
+                                            belowBarData:
+                                                BarAreaData(show: false),
+                                            dotData:
+                                                const FlDotData(show: false),
                                           ),
                                           LineChartBarData(
-                                            spots: [FlSpot(0, _selectedFeature?.caution ?? 0), FlSpot(30, _selectedFeature?.caution ?? 0)],
+                                            spots: [
+                                              FlSpot(
+                                                  0,
+                                                  _selectedFeature?.caution ??
+                                                      0),
+                                              FlSpot(
+                                                  30,
+                                                  _selectedFeature?.caution ??
+                                                      0)
+                                            ],
                                             isCurved: false,
-                                            color: const Color.fromRGBO(255, 0, 0, 1),
+                                            color: const Color.fromRGBO(
+                                                255, 0, 0, 1),
                                             barWidth: 2,
-                                            belowBarData: BarAreaData(show: false),
-                                            dotData: const FlDotData(show: false),
+                                            belowBarData:
+                                                BarAreaData(show: false),
+                                            dotData:
+                                                const FlDotData(show: false),
                                           ),
                                         ],
                                         lineTouchData: LineTouchData(
-                                          touchTooltipData: const LineTouchTooltipData(),
-                                          touchCallback: (FlTouchEvent event, LineTouchResponse? touchResponse) {},
+                                          touchTooltipData:
+                                              const LineTouchTooltipData(),
+                                          touchCallback: (FlTouchEvent event,
+                                              LineTouchResponse?
+                                                  touchResponse) {},
                                           handleBuiltInTouches: true,
                                         ),
-                                        extraLinesData: ExtraLinesData(horizontalLines: [
+                                        extraLinesData:
+                                            ExtraLinesData(horizontalLines: [
                                           HorizontalLine(
-                                            y: _selectedFeature != null && _selectedFeature?.operational != null ? _selectedFeature!.operational! : 0,
+                                            y: _selectedFeature != null &&
+                                                    _selectedFeature
+                                                            ?.operational !=
+                                                        null
+                                                ? _selectedFeature!.operational!
+                                                : 0,
                                             label: HorizontalLineLabel(
                                               show: true,
                                               alignment: Alignment.centerRight,
-                                              labelResolver: (line) => ' ${_selectedFeature?.operational}',
-                                              style:
-                                                  const TextStyle(color: Colors.white, fontSize: 12, backgroundColor: Color.fromRGBO(255, 192, 0, 1)),
-                                              padding: const EdgeInsets.only(right: -40),
+                                              labelResolver: (line) =>
+                                                  ' ${_selectedFeature?.operational}',
+                                              style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 12,
+                                                  backgroundColor:
+                                                      Color.fromRGBO(
+                                                          255, 192, 0, 1)),
+                                              padding: const EdgeInsets.only(
+                                                  right: -40),
                                             ),
-                                            color: const Color.fromRGBO(255, 192, 0, 1),
+                                            color: const Color.fromRGBO(
+                                                255, 192, 0, 1),
                                             strokeWidth: 2,
                                             dashArray: [8, 2],
                                           ),
                                           HorizontalLine(
-                                            y: _selectedFeature != null && _selectedFeature?.idle != null ? _selectedFeature!.idle! : 0,
+                                            y: _selectedFeature != null &&
+                                                    _selectedFeature?.idle !=
+                                                        null
+                                                ? _selectedFeature!.idle!
+                                                : 0,
                                             label: HorizontalLineLabel(
                                               show: true,
                                               alignment: Alignment.centerRight,
-                                              labelResolver: (line) => ' ${_selectedFeature?.idle} ',
-                                              style:
-                                                  const TextStyle(color: Colors.white, fontSize: 12, backgroundColor: Color.fromRGBO(0, 176, 80, 1)),
-                                              padding: const EdgeInsets.only(right: -40),
+                                              labelResolver: (line) =>
+                                                  ' ${_selectedFeature?.idle} ',
+                                              style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 12,
+                                                  backgroundColor:
+                                                      Color.fromRGBO(
+                                                          0, 176, 80, 1)),
+                                              padding: const EdgeInsets.only(
+                                                  right: -40),
                                             ),
                                             color: Colors.green,
                                             strokeWidth: 2,
                                             dashArray: [8, 2],
                                           ),
                                           HorizontalLine(
-                                            y: _selectedFeature != null && _selectedFeature?.caution != null ? _selectedFeature!.caution! : 0,
+                                            y: _selectedFeature != null &&
+                                                    _selectedFeature?.caution !=
+                                                        null
+                                                ? _selectedFeature!.caution!
+                                                : 0,
                                             label: HorizontalLineLabel(
                                               show: true,
                                               alignment: Alignment.centerRight,
-                                              labelResolver: (line) => ' ${_selectedFeature?.caution}',
-                                              style:
-                                                  const TextStyle(color: Colors.white, fontSize: 12, backgroundColor: Color.fromRGBO(255, 0, 0, 1)),
-                                              padding: const EdgeInsets.only(right: -40),
+                                              labelResolver: (line) =>
+                                                  ' ${_selectedFeature?.caution}',
+                                              style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 12,
+                                                  backgroundColor:
+                                                      Color.fromRGBO(
+                                                          255, 0, 0, 1)),
+                                              padding: const EdgeInsets.only(
+                                                  right: -40),
                                             ),
-                                            color: const Color.fromRGBO(255, 0, 0, 1),
+                                            color: const Color.fromRGBO(
+                                                255, 0, 0, 1),
                                             strokeWidth: 2,
                                           ),
                                         ]),
                                       ),
                                     ),
-                                ),
+                                  ),
                           ),
                         ),
                         if (!_showFFT)
@@ -997,7 +1242,12 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
                           status: sensorConnectedStatus,
                           value: ideStatus,
                         ),
-                        FeatureStatusTile(propertyName: 'Wi-Fi', status: wifiStatus, value: wifiRssi != null ? 'RSSI ($wifiRssi)' : 'RSSI (-)')
+                        FeatureStatusTile(
+                            propertyName: 'Wi-Fi',
+                            status: wifiStatus,
+                            value: wifiRssi != null
+                                ? 'RSSI ($wifiRssi)'
+                                : 'RSSI (-)')
                       ],
                     ),
                     Row(
@@ -1040,14 +1290,16 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
     );
   }
 
-  void showCustomSnackBar(BuildContext context, String message, SnackBarType type) {
+  void showCustomSnackBar(
+      BuildContext context, String message, SnackBarType type) {
     if (context.mounted) {
       final color = _getSnackBarColor(type);
 
       final snackBar = SnackBar(
         content: Text(message),
         backgroundColor: color,
-        behavior: SnackBarBehavior.floating, // Optional: Makes the snack bar float
+        behavior:
+            SnackBarBehavior.floating, // Optional: Makes the snack bar float
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
         ),
@@ -1065,7 +1317,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
         return Colors.red;
       case SnackBarType.info:
         return Colors.blue;
-      }
+    }
   }
 
   @override
@@ -1091,12 +1343,14 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
           builder: (context) => AlertDialog(
             title: const Text('Are you sure?'),
             content: _popPageForDeviceNotReachable
-                ? const Text('Device is not able to connect. Please try again after reconnecting the device.')
+                ? const Text(
+                    'Device is not able to connect. Please try again after reconnecting the device.')
                 : const Text('Do you want to exit this screen?'),
             actions: <Widget>[
               if (!_popPageForDeviceNotReachable)
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(false), // Stay on the page
+                  onPressed: () =>
+                      Navigator.of(context).pop(false), // Stay on the page
                   child: const Text('No'),
                 ),
               TextButton(
@@ -1107,7 +1361,9 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
 
                     //  _deviceCommunicator.dispose();
                   }, // Exit the page
-                  child: _popPageForDeviceNotReachable ? const Text('Ok') : const Text('Yes')),
+                  child: _popPageForDeviceNotReachable
+                      ? const Text('Ok')
+                      : const Text('Yes')),
             ],
           ),
         ) ??
@@ -1115,7 +1371,7 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
 
     // If dialog was dismissed or user chose 'No', prevent navigation
 
-     if (shouldPop && _popPageForDeviceNotReachable) {
+    if (shouldPop && _popPageForDeviceNotReachable) {
       Navigator.pop(context);
     }
 
@@ -1123,7 +1379,9 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
   }
 
   double transformData(String featureId, double featureValue) {
-    if(widget.user.unitPreference != null && widget.user.unitPreference!.isNotEmpty && widget.user.unitPreference!.toLowerCase() != "si"){
+    if (widget.user.unitPreference != null &&
+        widget.user.unitPreference!.isNotEmpty &&
+        widget.user.unitPreference!.toLowerCase() != "si") {
       if (velocityFeatureCodes.contains(featureId)) {
         return featureValue * 0.0393701; // Convert mm/s to inches/s
       } else if (temperatureFeatureCodes.contains(featureId)) {
@@ -1132,21 +1390,23 @@ class _ConfigureDevicePageState extends State<ConfigureDevicePage> {
         return featureValue * 0.010391; // Convert (m/s²)² to (G)²
       } else {
         return featureValue;
-      }  
+      }
     }
 
     return featureValue;
   }
 }
 
-
-
 class WifiCommandCard extends StatelessWidget {
   final void Function() configureWifi;
   final void Function() enableWifi;
   final void Function() disableWifi;
 
-  const WifiCommandCard({super.key, required this.configureWifi, required this.enableWifi, required this.disableWifi});
+  const WifiCommandCard(
+      {super.key,
+      required this.configureWifi,
+      required this.enableWifi,
+      required this.disableWifi});
 
   @override
   Widget build(BuildContext context) {
@@ -1187,7 +1447,8 @@ class WifiCommandCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 20), // Adjusted space for the heading
+                    const SizedBox(
+                        height: 20), // Adjusted space for the heading
                     Row(
                       children: [
                         Expanded(
@@ -1270,7 +1531,11 @@ class DeviceCommandCard extends StatelessWidget {
   final void Function() rebootIDE;
 
   const DeviceCommandCard(
-      {super.key, required this.viewData, required this.startRecordingFFT, required this.stopRecordingFFT, required this.rebootIDE});
+      {super.key,
+      required this.viewData,
+      required this.startRecordingFFT,
+      required this.stopRecordingFFT,
+      required this.rebootIDE});
 
   @override
   Widget build(BuildContext context) {

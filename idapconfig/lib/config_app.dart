@@ -10,19 +10,16 @@ import 'package:idap_configuration_app/data/repository/monitoring_location_repos
 import 'package:idap_configuration_app/data/repository/plant_repository.dart';
 import 'package:idap_configuration_app/features/home/screen/configuration_dashboard_page.dart';
 import 'package:idap_configuration_app/features/login/screen/login_page.dart';
+import 'package:idap_configuration_app/localization/app_localizations.dart';
 import 'package:idap_configuration_app/localization/model/locale.dart';
 import 'package:idap_configuration_app/platform/bloc/auth/auth_bloc.dart';
 import 'package:idap_configuration_app/platform/framework/auth/token_management/vo/idap_prop_config.dart';
+import 'package:idap_configuration_app/platform/framework/auth/token_management/vo/oauth_config.dart';
 import 'package:idap_configuration_app/platform/screens/splash.dart';
 import 'package:idap_configuration_app/platform/util/rest_client/app_navigator_service.dart';
 import 'package:idap_configuration_app/platform/util/rest_client/rest_client.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(const IDAPConfigApp());
-}
 
 class IDAPConfigApp extends StatefulWidget {
   const IDAPConfigApp({super.key});
@@ -32,7 +29,8 @@ class IDAPConfigApp extends StatefulWidget {
 }
 
 class AppState extends State<IDAPConfigApp> {
-  late final AuthenticationRepository _authenticationRepository =AuthenticationRepository();
+  late final AuthenticationRepository _authenticationRepository =
+      AuthenticationRepository();
   late final PlantRepository _plantRepository;
   late final MonitoringLocationRepository _monitoringLocationRepository;
   late final FftRepository _fftRepository;
@@ -46,8 +44,10 @@ class AppState extends State<IDAPConfigApp> {
 
   void loadConfig() async {
     await IdapPropConfig.load();
+    await OauthConfig.load();
     _plantRepository = PlantRepository(dataProvider: PlantDataProvider());
-    _monitoringLocationRepository = MonitoringLocationRepository(dataProvider: MonitoringLocationDataProvider());
+    _monitoringLocationRepository = MonitoringLocationRepository(
+        dataProvider: MonitoringLocationDataProvider());
     _fftRepository = FftRepository(dataProvider: FftDataProvider());
   }
 
@@ -82,10 +82,12 @@ class AppState extends State<IDAPConfigApp> {
         child: MultiBlocProvider(
             providers: [
               BlocProvider(
-                create: (BuildContext context) => AuthBloc(authRepo: _authenticationRepository),
+                create: (BuildContext context) =>
+                    AuthBloc(authRepo: _authenticationRepository),
               ),
             ],
-            child: Consumer<LocaleModel>(builder: (context, localeModel, child) {
+            child:
+                Consumer<LocaleModel>(builder: (context, localeModel, child) {
               return MaterialApp(
                 locale: localeModel.locale,
                 navigatorKey: AppNavigatorService.navigatorKey,
@@ -111,7 +113,6 @@ class AppState extends State<IDAPConfigApp> {
                 ],
                 supportedLocales: const [
                   Locale('en', '') //English
-
                 ],
 
                 // Use AppLocalizations to configure the correct application title
@@ -119,7 +120,8 @@ class AppState extends State<IDAPConfigApp> {
                 //
                 // The appTitle is defined in .arb files found in the localization
                 // directory.
-                onGenerateTitle: (BuildContext context) => AppLocalizations.of(context)!.appTitle,
+                onGenerateTitle: (BuildContext context) =>
+                    AppLocalizations.of(context)!.appTitle,
 
                 // Define a function to handle named routes in order to support
                 // Flutter web url navigation and deep linking.
@@ -145,21 +147,23 @@ class AppState extends State<IDAPConfigApp> {
 
   ThemeData appTheme() {
     return ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color.fromRGBO(8, 128, 234, 1))
-            .copyWith(primary: const Color.fromRGBO(8, 128, 234, 1), onPrimary: Colors.white),
-        scaffoldBackgroundColor: Colors.white, // Set scaffold background color to white
+        colorScheme: ColorScheme.fromSeed(
+                seedColor: const Color.fromRGBO(8, 128, 234, 1))
+            .copyWith(
+                primary: const Color.fromRGBO(8, 128, 234, 1),
+                onPrimary: Colors.white),
+        scaffoldBackgroundColor:
+            Colors.white, // Set scaffold background color to white
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          elevation: 0, // Removes shadow
-          iconTheme: IconThemeData(color: Colors.black), // Icon color
-          titleTextStyle: TextStyle(
-            color: Colors.black,
-            fontSize: 20,
-            fontWeight: FontWeight.w500,
-          ),
-          surfaceTintColor: Colors.transparent
-        ),
-        
+            backgroundColor: Colors.white,
+            elevation: 0, // Removes shadow
+            iconTheme: IconThemeData(color: Colors.black), // Icon color
+            titleTextStyle: TextStyle(
+              color: Colors.black,
+              fontSize: 20,
+              fontWeight: FontWeight.w500,
+            ),
+            surfaceTintColor: Colors.transparent),
         useMaterial3: true,
         fontFamily: "Inter");
   }

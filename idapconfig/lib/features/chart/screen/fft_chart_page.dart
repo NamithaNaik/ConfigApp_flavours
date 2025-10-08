@@ -1,15 +1,12 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:idap_configuration_app/data/repository/fft_repository.dart';
 import 'package:idap_configuration_app/model/fft/fft_data.dart';
 import 'package:idap_configuration_app/model/ide_feature.dart';
 import 'package:idap_configuration_app/model/monitor/monitoring_location.dart';
 import 'package:idap_configuration_app/model/monitorlocationfeature/monitor_location_feature.dart';
 import 'package:idap_configuration_app/platform/framework/bluetooth/device_communicator.dart';
-import 'package:intl/intl.dart';
 
 class FftChartPage extends StatefulWidget {
   final List<MonitorLocationFeature> basicFeatures;
@@ -46,7 +43,8 @@ class _FftChartPageState extends State<FftChartPage> {
   void initState() {
     super.initState();
 
-    _subscription  = widget.deviceCommunicator.deviceDataController.stream.listen((data) {
+    _subscription =
+        widget.deviceCommunicator.deviceDataController.stream.listen((data) {
       _processSerialDataValue(data);
     });
 
@@ -63,18 +61,16 @@ class _FftChartPageState extends State<FftChartPage> {
   Future<void> _fetchFFTData() async {
     String featureCode = _selectedFeature!.featureDetail!.featureCode!;
     String featureDisplayName = _selectedFeature!.featureDetail!.displayName!;
-    FFTData fftData =  await widget.fftRepository.getFFTData(
-        featureCode.substring(featureCode.length - 1).toUpperCase(), featureDisplayName, 246, 'AC:0B:FB:68:FF:4E');
-    print(fftData.toString());  
+    FFTData fftData = await widget.fftRepository.getFFTData(
+        featureCode.substring(featureCode.length - 1).toUpperCase(),
+        featureDisplayName,
+        246,
+        'AC:0B:FB:68:FF:4E');
+    print(fftData.toString());
   }
 
   Future<void> _processSerialDataValue(String value) async {
     List<String> dataArray = value.split(",");
-
-    String stime = "${dataArray[15].substring(0, 10)}${dataArray[15].substring(11, 13)}0";
-    int timestamp = int.parse(stime);
-    DateTime date = DateTime.fromMillisecondsSinceEpoch(timestamp);
-    String time = DateFormat('yyyy-MM-dd HH:mm:ss').format(date);
 
     sensorStatus = dataArray[1];
 
@@ -85,10 +81,7 @@ class _FftChartPageState extends State<FftChartPage> {
       double featureValue = double.parse(dataArray[i + 1]);
       IdeFeature? ideFeature;
 
-      if (featureMap[featureId] == null) {
-        //TODO
-        // AppData.setFeatureStartTime(this, featureId, DateTime.now().millisecondsSinceEpoch);
-      }
+      if (featureMap[featureId] == null) {}
 
       ideFeature = IdeFeature(
           deviceName: widget.deviceIdentifier,
@@ -137,9 +130,6 @@ class _FftChartPageState extends State<FftChartPage> {
   }
 
   Future<void> _refreshData() async {
-
-
-   
     for (String key in featureMap.keys) {
       int i = -1;
       List<IdeFeature> idefeatureData = featureMap[key]!;
@@ -148,7 +138,6 @@ class _FftChartPageState extends State<FftChartPage> {
         i++;
         return FlSpot(double.parse(i.toString()), data.featureValue);
       }).toList();
-    
     }
 
     setState(() {});
@@ -174,18 +163,16 @@ class _FftChartPageState extends State<FftChartPage> {
               }).toList(),
               onChanged: (String? newValue) {
                 setState(() {
+                  _selectedFeature = widget.basicFeatures
+                      .where((feature) =>
+                          feature.featureDetail!.featureCode == newValue)
+                      .first;
 
-
-                  _selectedFeature = widget.basicFeatures.where((feature) => feature.featureDetail!.featureCode == newValue).first;
-                 
-                  if(widget.basicFeatures.indexOf(_selectedFeature!) > 5){
-                      _fetchFFTData();
-                  }else{
+                  if (widget.basicFeatures.indexOf(_selectedFeature!) > 5) {
+                    _fetchFFTData();
+                  } else {
                     _refreshData();
                   }
-
-
-                   
                 });
               },
             ),
@@ -208,7 +195,9 @@ class _FftChartPageState extends State<FftChartPage> {
                     minY: 0,
                     lineBarsData: [
                       LineChartBarData(
-                        spots: featureData[_selectedFeature!.featureDetail!.featureCode] ?? [],
+                        spots: featureData[
+                                _selectedFeature!.featureDetail!.featureCode] ??
+                            [],
                         isCurved: true,
                         color: Colors.blue,
                         barWidth: 4,
@@ -216,7 +205,10 @@ class _FftChartPageState extends State<FftChartPage> {
                         dotData: const FlDotData(show: false),
                       ),
                       LineChartBarData(
-                        spots: [FlSpot(0, _selectedFeature?.operational ?? 0), FlSpot(30, _selectedFeature?.operational ?? 0)],
+                        spots: [
+                          FlSpot(0, _selectedFeature?.operational ?? 0),
+                          FlSpot(30, _selectedFeature?.operational ?? 0)
+                        ],
                         isCurved: false,
                         color: Colors.green,
                         barWidth: 2,
@@ -224,7 +216,10 @@ class _FftChartPageState extends State<FftChartPage> {
                         dotData: const FlDotData(show: false),
                       ),
                       LineChartBarData(
-                        spots: [FlSpot(0,  _selectedFeature?.idle ?? 0), FlSpot(30,  _selectedFeature?.idle ?? 0)],
+                        spots: [
+                          FlSpot(0, _selectedFeature?.idle ?? 0),
+                          FlSpot(30, _selectedFeature?.idle ?? 0)
+                        ],
                         isCurved: false,
                         color: Colors.yellow,
                         barWidth: 2,
@@ -232,7 +227,10 @@ class _FftChartPageState extends State<FftChartPage> {
                         dotData: const FlDotData(show: false),
                       ),
                       LineChartBarData(
-                        spots: [FlSpot(0, _selectedFeature?.caution ?? 0), FlSpot(30,  _selectedFeature?.caution ?? 0)],
+                        spots: [
+                          FlSpot(0, _selectedFeature?.caution ?? 0),
+                          FlSpot(30, _selectedFeature?.caution ?? 0)
+                        ],
                         isCurved: false,
                         color: Colors.red,
                         barWidth: 2,
@@ -242,7 +240,8 @@ class _FftChartPageState extends State<FftChartPage> {
                     ],
                     lineTouchData: LineTouchData(
                       touchTooltipData: const LineTouchTooltipData(),
-                      touchCallback: (FlTouchEvent event, LineTouchResponse? touchResponse) {},
+                      touchCallback: (FlTouchEvent event,
+                          LineTouchResponse? touchResponse) {},
                       handleBuiltInTouches: true,
                     ),
                   ),
@@ -257,7 +256,9 @@ class _FftChartPageState extends State<FftChartPage> {
 
   @override
   void dispose() {
-  _subscription?.cancel(); 
-  super.dispose();
-}
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+
 }

@@ -8,12 +8,11 @@ import 'package:idap_configuration_app/data/repository/plant_repository.dart';
 import 'package:idap_configuration_app/features/login/screen/login_page.dart';
 import 'package:idap_configuration_app/features/plant/screen/plant_selection_page.dart';
 import 'package:idap_configuration_app/features/profile/widgets/profile_drawer.dart';
+import 'package:idap_configuration_app/localization/app_localizations.dart';
 import 'package:idap_configuration_app/model/auth/user.dart';
 import 'package:idap_configuration_app/model/summary/summary_info.dart';
 import 'package:idap_configuration_app/platform/bloc/auth/auth_bloc.dart';
 import 'package:idap_configuration_app/util/idap_util.dart';
-import 'package:intl/intl.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
 class SummaryDashboardPage extends StatefulWidget {
   static const routeName = '/home';

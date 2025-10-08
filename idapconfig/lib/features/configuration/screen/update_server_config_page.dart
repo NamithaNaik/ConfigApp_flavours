@@ -7,7 +7,8 @@ class UpdateServerConfigPage extends StatefulWidget {
   final DeviceCommunicator deviceCommunicator;
   final String ideVersion;
 
-  const UpdateServerConfigPage({super.key, required this.deviceCommunicator, required this.ideVersion});
+  const UpdateServerConfigPage(
+      {super.key, required this.deviceCommunicator, required this.ideVersion});
   @override
   _UpdateServerConfigPageState createState() => _UpdateServerConfigPageState();
 }
@@ -33,30 +34,36 @@ class _UpdateServerConfigPageState extends State<UpdateServerConfigPage> {
       });
       if (firmwareVersion > 210) {
         if (_isChecked) {
-          mqttJson = IdapProperties.getAll().mqttSecureForIdeVersionGreaterThan210;
-          httpJson = IdapProperties.getAll().httpSecureForIdeVersionGreaterThan210;
+          mqttJson =
+              IdapProperties.getAll().mqttSecureForIdeVersionGreaterThan210;
+          httpJson =
+              IdapProperties.getAll().httpSecureForIdeVersionGreaterThan210;
           certificateJson = IdapProperties.getAll().cert1;
           certificateDiagnosticJson = IdapProperties.getAll().cert2;
-          await sendJsonMessages([certificateJson, certificateDiagnosticJson, mqttJson, httpJson]);
+          await sendJsonMessages(
+              [certificateJson, certificateDiagnosticJson, mqttJson, httpJson]);
         } else {
-          mqttJson = IdapProperties.getAll().mqttUnsecureForIdeVersionGreaterThan210;
-          httpJson = IdapProperties.getAll().httpUnsecureForIdeVersionGreaterThan210;
+          mqttJson =
+              IdapProperties.getAll().mqttUnsecureForIdeVersionGreaterThan210;
+          httpJson =
+              IdapProperties.getAll().httpUnsecureForIdeVersionGreaterThan210;
           await sendJsonMessages([mqttJson, httpJson]);
         }
       } else if (firmwareVersion > 112) {
-        mqttJson = IdapProperties.getAll().mqttUnsecureForIdeVersionGreaterThan210;
-        httpJson = IdapProperties.getAll().httpUnsecureForIdeVersionGreaterThan210;
+        mqttJson =
+            IdapProperties.getAll().mqttUnsecureForIdeVersionGreaterThan210;
+        httpJson =
+            IdapProperties.getAll().httpUnsecureForIdeVersionGreaterThan210;
         await sendJsonMessages([mqttJson, httpJson]);
       } else {
         mqttJson = IdapProperties.getAll().mqttForIdeVersionLessThan112;
         httpJson = IdapProperties.getAll().httpForIdeVersionLessThan112;
         await sendJsonMessages([mqttJson, httpJson]);
       }
-      
+
       setState(() {
         _isLoading = false;
       });
-
     }
   }
 
@@ -104,7 +111,6 @@ class _UpdateServerConfigPageState extends State<UpdateServerConfigPage> {
               ],
             ),
             const SizedBox(height: 16),
-
             const Text(
               "* Device may restart after configurations are changed",
               style: TextStyle(
@@ -113,26 +119,30 @@ class _UpdateServerConfigPageState extends State<UpdateServerConfigPage> {
               ),
             ),
             const SizedBox(height: 16),
-
-            _isLoading ?
-            const Center(child: SpinKitChasingDots(
-                                  color: Color.fromRGBO(28, 32, 36, 1),
-                                )):
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.all(15),
-                  backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(1),
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(5), // Set the corner radius
+            _isLoading
+                ? const Center(
+                    child: SpinKitChasingDots(
+                    color: Color.fromRGBO(28, 32, 36, 1),
+                  ))
+                : SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.all(15),
+                        backgroundColor: Theme.of(context)
+                            .colorScheme
+                            .primary
+                            .withOpacity(1),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.circular(5), // Set the corner radius
+                        ),
+                      ),
+                      onPressed: _handleButtonPressed,
+                      child: const Text('Update'),
+                    ),
                   ),
-                ),
-                onPressed: _handleButtonPressed,
-                child: const Text('Update'),
-              ),
-            ),
           ],
         ),
       ),

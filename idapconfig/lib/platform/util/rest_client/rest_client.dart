@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -9,7 +10,7 @@ import 'package:idap_configuration_app/platform/framework/auth/token_management/
 import 'package:idap_configuration_app/platform/framework/auth/token_management/token_creator.dart';
 import 'package:idap_configuration_app/platform/framework/auth/token_management/local_store.dart';
 
-enum RequestType { GET, POST, PUT ,DELETE}
+enum RequestType { GET, POST, PUT, DELETE }
 
 class RestRequest {
   Uri uri;
@@ -22,7 +23,14 @@ class RestRequest {
   Map<String, String> headers;
   static final String _baseUrl = IdapProperties.getAll().baseUrl;
 
-  RestRequest({required this.uri, required this.type, required this.headers, this.body, this.fields, this.filePath, this.fileFieldName});
+  RestRequest(
+      {required this.uri,
+      required this.type,
+      required this.headers,
+      this.body,
+      this.fields,
+      this.filePath,
+      this.fileFieldName});
 
   factory RestRequest.get(String uri, Map<String, String> headers) {
     if (uri.contains("http")) {
@@ -51,14 +59,25 @@ class RestRequest {
     }
   }
 
-  factory RestRequest.postWithMultiPart(String uri, Map<String, String> headers, Map<String, String> fields, String filePath, String fileFieldName) {
+  factory RestRequest.postWithMultiPart(
+      String uri, Map<String, String> headers, Map<String, String> fields, String filePath, String fileFieldName) {
     if (uri.contains("http")) {
       return RestRequest(
-          uri: Uri.parse(uri), type: RequestType.PUT, headers: headers, fields: fields, filePath: filePath, fileFieldName: fileFieldName);
+          uri: Uri.parse(uri),
+          type: RequestType.PUT,
+          headers: headers,
+          fields: fields,
+          filePath: filePath,
+          fileFieldName: fileFieldName);
     } else {
       uri = _baseUrl + uri;
       return RestRequest(
-          uri: Uri.parse(uri), type: RequestType.PUT, headers: headers, fields: fields, filePath: filePath, fileFieldName: fileFieldName);
+          uri: Uri.parse(uri),
+          type: RequestType.PUT,
+          headers: headers,
+          fields: fields,
+          filePath: filePath,
+          fileFieldName: fileFieldName);
     }
   }
 
@@ -84,7 +103,7 @@ class RestClient {
     return _execute(request);
   }
 
-   static Future<String?> delete(String uri) {
+  static Future<String?> delete(String uri) {
     RestRequest request = RestRequest.delete(uri, {});
     return _execute(request);
   }
@@ -120,6 +139,7 @@ class RestClient {
       Map<String, String> fields, // JSON Data
       String filePath,
       String fileFieldName) async {
+    developer.log('API Request: POST (Multipart) $uri', name: 'RestClient');
     try {
       var request = http.MultipartRequest("POST", Uri.parse(uri));
 
@@ -156,11 +176,13 @@ class RestClient {
       final responseBody = await response.stream.bytesToString();
 
       if (response.statusCode == 401) {
+        developer.log('API Error: 401 Unauthorized for POST (Multipart) $uri. Retrying...', name: 'RestClient');
         return _retryExecuteMultipart(uri, headers, fields, filePath, fileFieldName);
       }
-
+      developer.log('API Success: ${response.statusCode} for POST (Multipart) $uri', name: 'RestClient');
       return responseBody;
     } catch (e) {
+      developer.log('API Exception: $e', name: 'RestClient', error: e);
       if (e is SessionExpired) {
         authRepo.sessionEnd();
         return null;
@@ -176,6 +198,7 @@ class RestClient {
       Map<String, String> fields, // JSON Data
       String filePath,
       String fileFieldName) async {
+    developer.log('API Request: PUT (Multipart) $uri', name: 'RestClient');
     try {
       var request = http.MultipartRequest("PUT", Uri.parse(uri));
 
@@ -197,14 +220,14 @@ class RestClient {
       );
 
       // Attach the file with the correct content type
-      if(filePath.isNotEmpty) {
+      if (filePath.isNotEmpty) {
         request.files.add(
-        await http.MultipartFile.fromPath(
-          fileFieldName, // Must match @RequestPart("file") in Spring
-          filePath,
-          contentType: MediaType("multipart", "form-data"), // Adjust based on file type (jpeg/png/etc.)
-        ),
-      );
+          await http.MultipartFile.fromPath(
+            fileFieldName, // Must match @RequestPart("file") in Spring
+            filePath,
+            contentType: MediaType("multipart", "form-data"), // Adjust based on file type (jpeg/png/etc.)
+          ),
+        );
       }
 
       // Send request
@@ -214,11 +237,13 @@ class RestClient {
       final responseBody = await response.stream.bytesToString();
 
       if (response.statusCode == 401) {
+        developer.log('API Error: 401 Unauthorized for PUT (Multipart) $uri. Retrying...', name: 'RestClient');
         return _retryExecuteMultipart(uri, headers, fields, filePath, fileFieldName);
       }
-
+      developer.log('API Success: ${response.statusCode} for PUT (Multipart) $uri', name: 'RestClient');
       return responseBody;
     } catch (e) {
+      developer.log('API Exception: $e', name: 'RestClient', error: e);
       if (e is SessionExpired) {
         authRepo.sessionEnd();
         return null;
@@ -231,6 +256,7 @@ class RestClient {
   // Function to retry the request in case of 401 (unauthorized)
   static Future<String?> _retryExecuteMultipart(
       String uri, Map<String, String> headers, Map<String, String> fields, String filePath, String fileFieldName) async {
+    developer.log('Retrying API Request: (Multipart) $uri', name: 'RestClient');
     try {
       await TokenCreator.refreshToken(); // Refresh token
 
@@ -238,6 +264,7 @@ class RestClient {
 
       return postMultipart(uri, headers, fields, filePath, fileFieldName);
     } catch (e) {
+      developer.log('API Exception on Retry: $e', name: 'RestClient', error: e);
       if (e is SessionExpired) {
         authRepo.sessionEnd();
         return null;
@@ -248,6 +275,7 @@ class RestClient {
   }
 
   static Future<String?> _execute(RestRequest request) async {
+    developer.log('API Request: ${request.type.toString().split('.').last} ${request.uri}', name: 'RestClient');
     try {
       request.headers["Authorization"] = "${await LocalStore.getTokenType()} ${await LocalStore.getAccessToken()}";
       request.headers["Content-Type"] = "application/json";
@@ -266,13 +294,14 @@ class RestClient {
       }
 
       if (response.statusCode == 401) {
-        //access token expired
+        developer.log('API Error: 401 Unauthorized for ${request.uri}. Retrying...', name: 'RestClient');
         return _retryExecute(request);
       }
-
+      developer.log('API Success: ${response.statusCode} for ${request.uri}', name: 'RestClient');
       final codeUnits = response.body.codeUnits;
       return const Utf8Decoder().convert(codeUnits);
     } catch (e) {
+      developer.log('API Exception: $e', name: 'RestClient', error: e);
       if (e is SessionExpired) {
         authRepo.sessionEnd();
         return null;
@@ -283,6 +312,7 @@ class RestClient {
   }
 
   static Future<String?> _executeWithoutAuth(RestRequest request) async {
+    developer.log('API Request (No Auth): ${request.type.toString().split('.').last} ${request.uri}', name: 'RestClient');
     try {
       request.headers["Content-Type"] = "application/json";
       request.headers["Accept-Language"] = await LocalStore.getAny(LocalStore.LANGGUAGE_CODE) ?? "en";
@@ -300,13 +330,14 @@ class RestClient {
       }
 
       if (response.statusCode == 401) {
-        //access token expired
+        developer.log('API Error: 401 Unauthorized for ${request.uri}. Retrying...', name: 'RestClient');
         return _retryExecute(request);
       }
-
+      developer.log('API Success: ${response.statusCode} for ${request.uri}', name: 'RestClient');
       final codeUnits = response.body.codeUnits;
       return const Utf8Decoder().convert(codeUnits);
     } catch (e) {
+      developer.log('API Exception: $e', name: 'RestClient', error: e);
       if (e is SessionExpired) {
         authRepo.sessionEnd();
         return null;
@@ -317,6 +348,7 @@ class RestClient {
   }
 
   static Future<String?> _retryExecute(RestRequest request) async {
+    developer.log('Retrying API Request: ${request.type.toString().split('.').last} ${request.uri}', name: 'RestClient');
     try {
       //TODO check if login was sso and handle token refresh accordingly
       await TokenCreator.refreshToken(); //throws SessionExpired if refresh token has expired
@@ -333,15 +365,19 @@ class RestClient {
           response = await http.delete(request.uri, headers: request.headers);
       }
       if (response.statusCode == 401) {
+        developer.log('API Error on Retry: 401 Unauthorized for ${request.uri}. Session expired.', name: 'RestClient');
         //session has expired
         throw SessionExpired();
       }
 
       if (response.statusCode != 200) {
+        developer.log('API Error on Retry: ${response.statusCode} for ${request.uri}', name: 'RestClient');
         throw RestError(message: "Failed to fetch data");
       }
+      developer.log('API Success on Retry: ${response.statusCode} for ${request.uri}', name: 'RestClient');
       return response.body;
     } catch (e) {
+      developer.log('API Exception on Retry: $e', name: 'RestClient', error: e);
       if (e is SessionExpired) {
         authRepo.sessionEnd();
         return null;

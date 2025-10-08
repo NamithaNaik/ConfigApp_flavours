@@ -29,7 +29,7 @@ dependencies:
   crypto: ^3.0.5
   dropdown_textfield: ^1.2.0
   fl_chart: ^0.69.0
-  intl: ^0.19.0
+  intl: any 
   provider: ^6.1.2
   mobile_scanner: ^5.2.2
   wakelock_plus: ^1.2.8
@@ -57,3 +57,7 @@ flutter:
     - assets/images/
     - assets/oauth_config.yaml
     - assets/idap_properties.yaml
+    - assets/oauth_config_uat.yaml
+    - assets/idap_properties_prod.yaml
+    - assets/idap_properties_uat.yaml
+    - assets/oauth_config_prod.yaml

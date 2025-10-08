@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:idap_configuration_app/data/repository/auth_repository.dart';
 import 'package:idap_configuration_app/features/login/widget/login_form.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:idap_configuration_app/localization/app_localizations.dart';
 import 'package:idap_configuration_app/model/auth/idap_properties.dart';
 import 'package:idap_configuration_app/platform/bloc/auth/auth_bloc.dart';
 

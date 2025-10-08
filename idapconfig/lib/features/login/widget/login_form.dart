@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:idap_configuration_app/data/repository/auth_repository.dart';
 import 'package:idap_configuration_app/features/home/screen/configuration_dashboard_page.dart';
 import 'package:idap_configuration_app/features/home/screen/summary_dashboard_page.dart';
+import 'package:idap_configuration_app/localization/app_localizations.dart';
 import 'package:idap_configuration_app/model/auth/user.dart';
 import 'package:idap_configuration_app/platform/bloc/auth/auth_bloc.dart';
 import 'package:idap_configuration_app/util/idap_util.dart';

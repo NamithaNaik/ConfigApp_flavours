@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:idap_configuration_app/localization/model/locale.dart';
-import 'package:provider/provider.dart';
+import 'package:idap_configuration_app/localization/app_localizations.dart';
+
 
 class ProfileDrawer extends StatefulWidget {
   final String name;
@@ -29,15 +28,8 @@ class _ProfileDrawerState extends State<ProfileDrawer> {
     super.initState();
   }
 
-  void _navigateToPage(Widget page) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => page),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    Locale? locale = Provider.of<LocaleModel>(context, listen: false).locale ?? const Locale("en");
     return Drawer(
       backgroundColor: Colors.white,
       child: Column(
